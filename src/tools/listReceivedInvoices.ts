@@ -8,8 +8,7 @@ import { parseReport } from "../sri/reportParser.ts";
 import type { InvoiceRecord } from "../types.ts";
 
 export const listReceivedInvoicesSchema = z.object({
-  ruc: z.string().min(1),
-  username: z.string().min(1),
+  user: z.string().min(1),
   password: z.string().min(1),
   year: z.number().int().min(2000).max(2100),
   month: z.number().int().min(1).max(12).optional(),
@@ -29,8 +28,7 @@ export async function listReceivedInvoices(
   try {
     const page = await browser.newPage();
     await login(page, {
-      ruc: input.ruc,
-      username: input.username,
+      user: input.user,
       password: input.password,
     });
 
