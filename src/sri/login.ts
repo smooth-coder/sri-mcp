@@ -2,13 +2,13 @@ import type { Page } from "playwright";
 import type { SriCredentials } from "../types.ts";
 import { CaptchaDetectedError, LoginError } from "../errors.ts";
 
-const SRI_RECIBIDOS_LOGIN_URL = "https://sri.gob.ec/";
-// NOTE: The SRI recibidos portal entry. After login the user lands on the
-// "Comprobantes Electrónicos" area. The exact deep link may need adjustment
-// during manual smoke testing — start at the public portal and let it redirect.
+const SRI_LOGIN_URL = "https://srienlinea.sri.gob.ec/sri-en-linea/";
+// SRI authentication portal. After login, navigates to the comprobantes
+// electrónicos area. The recibidos search page lives at:
+// https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/consultas/recibidos/comprobantesRecibidos.jsf
 
 export async function login(page: Page, creds: SriCredentials): Promise<void> {
-  await page.goto(SRI_RECIBIDOS_LOGIN_URL, { waitUntil: "domcontentloaded" });
+  await page.goto(SRI_LOGIN_URL, { waitUntil: "domcontentloaded" });
 
   // Wait for the password field to render (SPA login form)
   const passInput = page.locator('input[type="password"]');

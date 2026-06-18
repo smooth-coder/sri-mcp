@@ -7,6 +7,9 @@ import { downloadReport } from "../sri/report.ts";
 import { parseReport } from "../sri/reportParser.ts";
 import type { InvoiceRecord } from "../types.ts";
 
+const SRI_RECIBIDOS_URL =
+  "https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/consultas/recibidos/comprobantesRecibidos.jsf";
+
 export const listReceivedInvoicesSchema = z.object({
   user: z.string().min(1),
   password: z.string().min(1),
@@ -31,6 +34,9 @@ export async function listReceivedInvoices(
       user: input.user,
       password: input.password,
     });
+
+    // Navigate to the received invoices search page after login
+    await page.goto(SRI_RECIBIDOS_URL, { waitUntil: "domcontentloaded" });
 
     const merged: InvoiceRecord[] = [];
     for (const period of periods) {
