@@ -42,12 +42,11 @@ Lists received invoices from the SRI portal for a given RUC and date range.
 
 **Inputs**
 
-| Field      | Type     | Required | Notes                                            |
-| ---------- | -------- | -------- | ------------------------------------------------ |
-| `ruc`      | string   | yes      | RUC used to log in                               |
-| `username` | string   | yes      | Portal username                                  |
-| `password` | string   | yes      | Portal password                                  |
-| `year`     | number   | yes      | Integer, 2000-2100                               |
+| Field     | Type   | Required | Notes                                            |
+| --------- | ------ | -------- | ------------------------------------------------ |
+| `user`    | string | yes      | Portal user (cédula, RUC, or pasaporte)          |
+| `password` | string | yes      | Portal password                                  |
+| `year`    | number | yes      | Integer, 2000-2100                               |
 | `month`    | number   | no       | Integer, 1-12. Omit to query all 12 months       |
 | `day`      | number   | no       | Integer, 1-31. With `month`, scopes within that month; without `month`, scopes that day-of-month across all 12 months (e.g. `{ year: 2026, day: 15 }` queries the 15th of every month in 2026) |
 

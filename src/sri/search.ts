@@ -30,7 +30,7 @@ export async function searchByPeriod(page: Page, period: SearchPeriod): Promise<
   await monthSelect.selectOption(String(period.month));
   await daySelect.selectOption(period.day !== undefined ? String(period.day) : "0");
 
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(500);
 
   // Click the search/consultar button
   const consultarBtn = page.locator('input[id*="btnConsultar"], button[id*="btnConsultar"], input[value*="Consultar"], button:not([type="reset"])').first();
@@ -41,5 +41,5 @@ export async function searchByPeriod(page: Page, period: SearchPeriod): Promise<
 
   // Wait for results to load
   await page.waitForLoadState("networkidle").catch(() => {});
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(2000);
 }

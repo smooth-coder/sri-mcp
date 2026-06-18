@@ -2,75 +2,79 @@ import type { Page } from "playwright";
 import type { SriCredentials } from "../types.ts";
 import { CaptchaDetectedError, LoginError } from "../errors.ts";
 
-const SRI_RECIBIDOS_LOGIN_URL = "https://sri.gob.ec/";
-// NOTE: The SRI recibidos portal entry. After login the user lands on the
-// "Comprobantes Electrónicos" area. The exact deep link may need adjustment
-// during manual smoke testing — start at the public portal and let it redirect.
+const SRI_LOGIN_URL =
+  "https://srienlinea.sri.gob.ec/tuportal-internet/accederAplicacion.jspa" +
+  "?redireccion=57&idGrupo=55";
+// The SRI portal uses accederAplicacion.jspa to initiate a Keycloak session
+// scoped to tuportal-internet, which is the same domain that hosts the
+// comprobantes-electronicos-internet (recibidos) app. Using the raw Keycloak
+// endpoint with client_id=app-sri-claves-angular sets a session for the
+// sri-en-linea app instead, which is NOT valid for recibidos — that's why
+// navigating to comprobantesRecibidos.jsf bounced back to login.
+
+const MAX_TIMEOUT = 30000;
 
 export async function login(page: Page, creds: SriCredentials): Promise<void> {
-  await page.goto(SRI_RECIBIDOS_LOGIN_URL, { waitUntil: "domcontentloaded" });
-
-  // Wait for the password field to render (SPA login form)
-  const passInput = page.locator('input[type="password"]');
-  await passInput.waitFor({ state: "visible", timeout: 15000 }).catch(async () => {
-    // If the form never appears, check for captcha
-    const captcha = await page.$('[id*="captcha"], img[src*="captcha"], .captcha, #captchaImg');
-    if (captcha) throw new CaptchaDetectedError();
-    throw new LoginError("Login form not found on portal");
-  });
-
-  // RUC / cedula field (may or may not exist separately)
-  const rucInput = page.locator('input[name*="ruc"], input[id*="ruc"], input[name*="RUC"], input[name*="cedula"]').first();
-  // Username field
-  const userInput = page.locator('input[name*="usuario"], input[id*="usuario"], input[name*="username"], input[name*="login"]').first();
-
-  const hasRuc = await rucInput.count() > 0;
-  const hasUser = await userInput.count() > 0;
-
-  if (hasRuc) {
-    await rucInput.fill(creds.ruc);
-  }
-  if (hasUser && !hasRuc) {
-    await userInput.fill(creds.username);
-  } else if (!hasRuc && !hasUser) {
-    // No separate RUC field — put username in the first text input
-    await page.locator('input[type="text"]').first().fill(creds.username);
+  // Load the login page with retry (the SRI portal can be flaky).
+  let pageLoadRetries = 4;
+  let loaded = false;
+  while (pageLoadRetries > 0 && !loaded) {
+    try {
+      await page.goto(SRI_LOGIN_URL, { waitUntil: "networkidle", timeout: MAX_TIMEOUT });
+      loaded = true;
+    } catch {
+      pageLoadRetries--;
+      if (pageLoadRetries === 0) {
+        throw new LoginError("No se pudo cargar la página de login después de varios intentos");
+      }
+      await page.waitForTimeout(4000);
+    }
   }
 
-  await passInput.fill(creds.password);
+  // Wait for the Keycloak login form and fill credentials, with retries.
+  let retries = 4;
+  while (retries > 0) {
+    try {
+      // Wait for the Keycloak form to render
+      await page.waitForSelector("#kc-form-login", { state: "visible", timeout: 5000 });
 
-  // Brief wait for any JS validation
-  await page.waitForTimeout(500);
+      // Check for captcha before filling
+      const captcha = await page.$('[id*="captcha"], img[src*="captcha"], .captcha, #captchaImg');
+      if (captcha) throw new CaptchaDetectedError();
 
-  // Click submit
-  const submitBtn = page.locator('input[type="submit"], button[type="submit"], button[id*="ingresar"], button[id*="login"], input[id*="ingresar"]').first();
-  if (await submitBtn.count() > 0) {
-    await submitBtn.click();
-  } else {
-    // Try submitting the form directly
-    const submitted = await page.evaluate(() => {
-      const p = document.querySelector('input[type="password"]');
-      const form = p?.closest("form");
-      if (form) { form.submit(); return true; }
-      return false;
-    });
-    if (!submitted) throw new LoginError("Submit button not found on login form");
+      // Fill user + password
+      await page.fill("#usuario", creds.user);
+      await page.fill("#password", creds.password);
+
+      // Click submit and wait for navigation away from the login form
+      await Promise.all([
+        page.click("#kc-login"),
+        page.waitForURL(
+          (url) => !url.pathname.includes("/auth/realms/"),
+          { timeout: MAX_TIMEOUT },
+        ),
+      ]);
+
+      // Give the portal a moment to finish cookie/token setup
+      await page.waitForLoadState("networkidle").catch(() => {});
+
+      // Login succeeded — we navigated away from Keycloak.
+      // No post-navigation captcha check: the captcha is a Keycloak login-page
+      // feature only. Checking for [id*="captcha"] on the post-login page
+      // produces false positives (elements unrelated to actual captchas).
+      return;
+    } catch (err) {
+      if (err instanceof CaptchaDetectedError || err instanceof LoginError) {
+        throw err;
+      }
+      // Retry on transient errors (form not ready, timeout, etc.)
+      retries--;
+      if (retries === 0) {
+        throw new LoginError(
+          `No se pudo completar el login después de varios intentos: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      await page.reload({ waitUntil: "networkidle", timeout: MAX_TIMEOUT }).catch(() => {});
+    }
   }
-
-  // Wait briefly then check for inline errors
-  await page.waitForTimeout(2000);
-
-  // Check for captcha after login attempt
-  const captchaAfter = await page.$('[id*="captcha"], img[src*="captcha"], .captcha, #captchaImg');
-  if (captchaAfter) throw new CaptchaDetectedError();
-
-  // Check for error messages (still on login page = failure)
-  const errorEl = page.locator('.error, .alert-danger, [class*="error"], [id*="error"], .ui-messages-error').first();
-  if (await errorEl.count() > 0) {
-    const text = (await errorEl.textContent())?.trim().slice(0, 120);
-    if (text) throw new LoginError(text);
-  }
-
-  // If we got here without error and navigated away from login, assume success.
-  // Real confirmation happens when searchByPeriod finds the recibidos form.
 }

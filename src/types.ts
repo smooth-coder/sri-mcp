@@ -1,6 +1,5 @@
 export interface SriCredentials {
-  ruc: string;
-  username: string;
+  user: string;
   password: string;
 }
 
