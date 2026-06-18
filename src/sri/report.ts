@@ -2,34 +2,46 @@ import type { Page } from "playwright";
 import { PortalError } from "../errors.ts";
 
 export async function downloadReport(page: Page): Promise<string> {
-  // The SRI recibidos portal exposes a "Descargar reporte" link. The proven
-  // approach (from easy-sri-wxt content.ts:487-516) is NOT a Playwright
-  // download event — it fetches the link's href from within the page context
-  // using the page's cookies (credentials: 'include'). This returns the TXT
-  // directly as a string, avoiding temp files and download-event flakiness.
-  let txt: string | null;
+  // The SRI recibidos portal exposes a TXT report via a JSF link with
+  // id="frmPrincipal:lnkTxtlistado". JSF links submit a form via onclick
+  // (mojarra.jsfcljs), producing a file download — they don't have a usable
+  // href. We click the link and capture the Playwright download event, then
+  // read the content from the download stream (no file persistence).
+  const linkSelector = '[id="frmPrincipal:lnkTxtlistado"]';
+  const link = page.locator(linkSelector).first();
+
+  if (await link.count() === 0) {
+    throw new PortalError(
+      'TXT report link (frmPrincipal:lnkTxtlistado) not found on recibidos results page',
+    );
+  }
+
   try {
-    txt = await page.evaluate(async () => {
-      const link = Array.from(document.querySelectorAll("a")).find((a) =>
-        a.textContent?.includes("Descargar reporte"),
-      ) as HTMLAnchorElement | undefined;
-      if (!link) return null;
-      const href = link.href;
-      if (!href || href.startsWith("javascript") || href === "#") return null;
-      const resp = await fetch(href, { credentials: "include" });
-      if (!resp.ok) throw new Error(`Report fetch failed: HTTP ${resp.status}`);
-      return await resp.text();
-    });
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 30000 }),
+      link.click(),
+    ]);
+
+    // Read the downloaded content via stream (no file persistence)
+    const stream = await download.createReadStream();
+    if (!stream) {
+      throw new Error("Download stream is null");
+    }
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of stream) {
+      chunks.push(new Uint8Array(chunk));
+    }
+    const totalLength = chunks.reduce((acc, c) => acc + c.length, 0);
+    const bytes = new Uint8Array(totalLength);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return new TextDecoder().decode(bytes);
   } catch (err) {
     throw new PortalError(
       `Report download failed: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
-
-  if (txt === null) {
-    throw new PortalError('"Descargar reporte" link not found or has no usable href on the recibidos results page');
-  }
-
-  // No persistence: the TXT lives only in memory for the caller to parse.
-  return txt;
 }
