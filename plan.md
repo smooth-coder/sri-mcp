@@ -24,7 +24,7 @@ Plan: MCP Server para facturas recibidas del SRI (Ecuador)
 
  Las 2 tools
 
- Tool 1 — list_received_invoices
+ Tool 1 — list_received_documents
 
  Input:
  {
@@ -50,7 +50,7 @@ Plan: MCP Server para facturas recibidas del SRI (Ecuador)
  - El portal también ofrece búsqueda por clave de acceso (radio "Clave de acceso / Nro. autorización"), pero la tool 1 no lo usa: su trabajo es listar por período. Esa capacidad queda descartada para la tool 2 por decisión de diseño
  (ver tool 2).
 
- Tool 2 — get_received_invoice_xml
+ Tool 2 — get_received_document_xml
 
  Input: { claveAcceso: string } (49 dígitos)
  Endpoint: https://cel.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline (producción; celcer.sri.gob.ec para certificación, configurable por env var).
@@ -88,9 +88,9 @@ Plan: MCP Server para facturas recibidas del SRI (Ecuador)
        dateRange.ts            # year/month/day -> rango(s) de fechas (chunking mensual si aplica)
        authorizationWs.ts       # cliente del web service público autorizacionComprobante
      tools/
-       listReceivedInvoices.ts
-       getReceivedInvoiceXml.ts
-     types.ts               # SriCredentials, SearchPeriod, InvoiceRecord
+        listReceivedDocuments.ts
+        getReceivedDocumentXml.ts
+      types.ts               # SriCredentials, SearchPeriod, DocumentRecord
 
  No hay carpeta data/ ni caché: nada se persiste.
 
@@ -106,7 +106,7 @@ Plan: MCP Server para facturas recibidas del SRI (Ecuador)
      │                                                                                                                                                                                                                                    │
      │ Manejo de credenciales                                                                                                                                                                                                             │
      │                                                                                                                                                                                                                                    │
-     │ A diferencia de la extensión (que cifra credenciales con AES-GCM en utils/crypto.ts y las persiste en chrome.storage), este MCP es stateless respecto a credenciales: se reciben en cada llamada a list_received_invoices, no se   │
+     │ A diferencia de la extensión (que cifra credenciales con AES-GCM en utils/crypto.ts y las persiste en chrome.storage), este MCP es stateless respecto a credenciales: se reciben en cada llamada a list_received_documents, no se  │
      │ persisten y no se loguean (cuidar logs/errores/stack traces).                                                                                                                                                                      │
      │                                                                                                                                                                                                                                    │
      │ Runtime y dependencias                                                                                                                                                                                                             │
@@ -139,6 +139,6 @@ Plan: MCP Server para facturas recibidas del SRI (Ecuador)
      │                                                                                                                                                                                                                                    │
      │ Manual (no hay test suite automatizable contra el SRI real sin credenciales):                                                                                                                                                      │
      │ 1. Levantar el server (bun run src/index.ts), conectar con @modelcontextprotocol/inspector o un cliente MCP real.                                                                                                                  │
-     │ 2. Llamar list_received_invoices con credenciales/año de prueba → confirmar que devuelve filas con claveAcceso de 49 dígitos.                                                                                                      │
-     │ 3. Tomar una clave del paso 2 y llamar get_received_invoice_xml → confirmar que el XML devuelto es un comprobante válido y AUTORIZADO.                                                                                             │
+      │ 2. Llamar list_received_documents con credenciales/año de prueba → confirmar que devuelve filas con claveAcceso de 49 dígitos.                                                                                                     │
+      │ 3. Tomar una clave del paso 2 y llamar get_received_document_xml → confirmar que el XML devuelto es un comprobante válido y AUTORIZADO.                                                                                            │
      │ 4. Probar el caso captcha (debe abortar con CAPTCHA_DETECTED) y una clave inválida en la tool 2 (debe devolver error con el estado del web service).       

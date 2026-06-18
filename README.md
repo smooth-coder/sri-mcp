@@ -1,6 +1,6 @@
 # mcp-sri
 
-An MCP (Model Context Protocol) server for retrieving Ecuadorian SRI received invoices and authorized invoice XML.
+An MCP (Model Context Protocol) server for retrieving Ecuadorian SRI received documents and authorized document XML.
 
 ## Prerequisites
 
@@ -36,9 +36,9 @@ bun run test
 
 ## Tools
 
-### `list_received_invoices`
+### `list_received_documents`
 
-Lists received invoices from the SRI portal for a given RUC and date range.
+Lists received documents from the SRI portal for a given RUC and date range.
 
 **Inputs**
 
@@ -55,22 +55,22 @@ Lists received invoices from the SRI portal for a given RUC and date range.
 1. Expands the date range into one or more monthly periods (12 periods when only `year` is given).
 2. Launches a headless Chromium browser via Playwright.
 3. Logs into the SRI recibidos portal with the provided credentials.
-4. For each period: searches by date range, downloads the "Descargar reporte" TXT, and parses it into invoice records.
-5. Returns a merged list of `InvoiceRecord` objects, each containing a 49-digit `claveAcceso`.
+4. For each period: searches by date range, downloads the "Descargar reporte" TXT, and parses it into document records.
+5. Returns a merged list of `DocumentRecord` objects, each containing a 49-digit `claveAcceso`.
 
 **CAPTCHA_DETECTED behavior:** If the SRI portal presents a captcha during login or search, the tool returns an error result with the captcha message (the tool never attempts to solve captchas).
 
 **No persistence:** The browser is always closed in a `finally` block. No documents, reports, or credentials are stored anywhere.
 
-### `get_received_invoice_xml`
+### `get_received_document_xml`
 
-Retrieves the authorized XML for a single received invoice.
+Retrieves the authorized XML for a single received document.
 
 **Input**
 
 | Field         | Type   | Required | Notes                                  |
 | ------------- | ------ | -------- | -------------------------------------- |
-| `claveAcceso` | string | yes      | 49-digit invoice access key            |
+| `claveAcceso` | string | yes      | 49-digit document access key            |
 
 **What it does**
 
@@ -88,12 +88,12 @@ Override with the `SRI_WS_ENDPOINT` environment variable.
 1. **Start the server and connect.** Run `bun run dev` and connect with
    [`@modelcontextprotocol/inspector`](https://github.com/modelcontextprotocol/inspector)
    (or any MCP client).
-2. **List invoices.** Call `list_received_invoices` with test credentials and a
+2. **List documents.** Call `list_received_documents` with test credentials and a
    year. Confirm the response contains rows with 49-digit `claveAcceso` values.
-3. **Get invoice XML.** Take a `claveAcceso` from step 2 and call
-   `get_received_invoice_xml`. Confirm the response is valid `AUTORIZADO` XML.
+3. **Get document XML.** Take a `claveAcceso` from step 2 and call
+   `get_received_document_xml`. Confirm the response is valid `AUTORIZADO` XML.
 4. **Error cases.** Test the captcha scenario (expect a `CAPTCHA_DETECTED`
-   error) and call `get_received_invoice_xml` with an invalid clave (expect a
+   error) and call `get_received_document_xml` with an invalid clave (expect a
    web service error).
 
 ## Notes

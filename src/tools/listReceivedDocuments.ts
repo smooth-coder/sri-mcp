@@ -5,12 +5,12 @@ import { login } from "../sri/login.ts";
 import { searchByPeriod } from "../sri/search.ts";
 import { downloadReport } from "../sri/report.ts";
 import { parseReport } from "../sri/reportParser.ts";
-import type { InvoiceRecord } from "../types.ts";
+import type { DocumentRecord } from "../types.ts";
 
 const SRI_RECIBIDOS_URL =
   "https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/consultas/recibidos/comprobantesRecibidos.jsf";
 
-export const listReceivedInvoicesSchema = z.object({
+export const listReceivedDocumentsSchema = z.object({
   user: z.string().min(1),
   password: z.string().min(1),
   year: z.number().int().min(2000).max(2100),
@@ -18,13 +18,13 @@ export const listReceivedInvoicesSchema = z.object({
   day: z.number().int().min(1).max(31).optional(),
 });
 
-export type ListReceivedInvoicesInput = z.infer<
-  typeof listReceivedInvoicesSchema
+export type ListReceivedDocumentsInput = z.infer<
+  typeof listReceivedDocumentsSchema
 >;
 
-export async function listReceivedInvoices(
-  input: ListReceivedInvoicesInput,
-): Promise<InvoiceRecord[]> {
+export async function listReceivedDocuments(
+  input: ListReceivedDocumentsInput,
+): Promise<DocumentRecord[]> {
   const periods = expandPeriod(input.year, input.month, input.day);
 
   // Use Firefox: Playwright's Firefox does not expose navigator.webdriver
@@ -59,7 +59,7 @@ export async function listReceivedInvoices(
       throw new Error("Failed to navigate to recibidos page after login (stuck on OAuth redirect)");
     }
 
-    const merged: InvoiceRecord[] = [];
+    const merged: DocumentRecord[] = [];
     for (const period of periods) {
       await searchByPeriod(page, period);
       const txt = await downloadReport(page);

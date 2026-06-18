@@ -1,13 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import {
-  getReceivedInvoiceXml,
-  getReceivedInvoiceXmlSchema,
-} from "./tools/getReceivedInvoiceXml.ts";
+  getReceivedDocumentXml,
+  getReceivedDocumentXmlSchema,
+} from "./tools/getReceivedDocumentXml.ts";
 import {
-  listReceivedInvoices,
-  listReceivedInvoicesSchema,
-} from "./tools/listReceivedInvoices.ts";
+  listReceivedDocuments,
+  listReceivedDocumentsSchema,
+} from "./tools/listReceivedDocuments.ts";
 import {
   CaptchaDetectedError,
   LoginError,
@@ -61,17 +61,17 @@ export function createServer(): McpServer {
   });
 
   server.registerTool(
-    "list_received_invoices",
+    "list_received_documents",
     {
       description:
-        "List received invoices from the SRI portal for a given RUC and date range. Logs into the SRI recibidos portal with Playwright (headless), searches the specified period, downloads the TXT report, and parses it into invoice records. Each record includes a 49-digit claveAcceso. If no month/day is given, all 12 months of the year are queried. The server is stateless: no documents or credentials are persisted.",
-      inputSchema: listReceivedInvoicesSchema,
+        "List all electronic documents (facturas, notas de crédito, notas de débito, retenciones, liquidaciones, etc.) received from the SRI (Ecuador tax authority) for a given period. Each document includes emitter details (RUC, business name), document type, serie, authorization and emission dates, receiver ID, tax breakdown (net, IVA, total), and the 49-digit clave de acceso. If no month is given, all 12 months of the year are queried; if no day is given, all days of the month. Requires SRI credentials (user + password).",
+      inputSchema: listReceivedDocumentsSchema,
     },
     async (args) => {
       try {
-        const records = await listReceivedInvoices(args);
+        const records = await listReceivedDocuments(args);
         return {
-          content: [{ type: "text", text: JSON.stringify({ count: records.length, invoices: records }, null, 2) }],
+          content: [{ type: "text", text: JSON.stringify({ count: records.length, documents: records }, null, 2) }],
         };
       } catch (err) {
         return toErrorResult(err);
@@ -80,13 +80,13 @@ export function createServer(): McpServer {
   );
 
   server.registerTool(
-    "get_received_invoice_xml",
+    "get_received_document_xml",
     {
       description:
-        "Retrieve the authorized XML for a single received invoice by its 49-digit claveAcceso. Calls the SRI AutorizacionComprobantesOffline SOAP web service and returns the AUTORIZADO comprobante XML plus a filename ({claveAcceso}.xml). The endpoint defaults to the SRI production URL and can be overridden with the SRI_WS_ENDPOINT environment variable.",
-      inputSchema: getReceivedInvoiceXmlSchema,
+        "Retrieve the authorized XML of a single electronic document from the SRI (Ecuador tax authority) by its 49-digit clave de acceso. The XML is the legally valid comprobante electrónico (factura, nota de crédito, retención, etc.) as authorized by the SRI. Returns the raw XML content and a filename ({claveAcceso}.xml). No login required — uses the SRI public authorization web service. Useful when you already have the clave de acceso from list_received_documents and need the full XML for storage, reprint, or integration.",
+      inputSchema: getReceivedDocumentXmlSchema,
     },
-    async (args) => getReceivedInvoiceXml(args),
+    async (args) => getReceivedDocumentXml(args),
   );
 
   return server;

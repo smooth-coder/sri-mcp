@@ -1,5 +1,5 @@
 import { describe, test, expect, afterEach } from "bun:test";
-import { fetchInvoiceXml, type FetchImpl } from "./authorizationWs.ts";
+import { fetchDocumentXml, type FetchImpl } from "./authorizationWs.ts";
 import { WebServiceError } from "../errors.ts";
 
 const DEFAULT_ENDPOINT =
@@ -78,13 +78,13 @@ async function rejectionError<T>(
   throw new Error("expected promise to reject but it resolved");
 }
 
-describe("fetchInvoiceXml", () => {
+describe("fetchDocumentXml", () => {
   describe("SOAP request envelope", () => {
     test("builds envelope with namespace, autorizacionComprobante, claveAccesoComprobante; POST + text/xml", async () => {
       const fetchImpl = makeFetch(
         soapResponse(autorizacionXml("AUTORIZADO", ESCAPED_COMPROBANTE)),
       );
-      await fetchInvoiceXml(CLAVE, undefined, fetchImpl);
+      await fetchDocumentXml(CLAVE, undefined, fetchImpl);
       expect(fetchImpl.calls).toHaveLength(1);
       const call = fetchImpl.calls[0]!;
       expect(call.url).toBe(DEFAULT_ENDPOINT);
@@ -106,7 +106,7 @@ describe("fetchInvoiceXml", () => {
       const fetchImpl = makeFetch(
         soapResponse(autorizacionXml("AUTORIZADO", ESCAPED_COMPROBANTE)),
       );
-      const result = await fetchInvoiceXml(CLAVE, undefined, fetchImpl);
+      const result = await fetchDocumentXml(CLAVE, undefined, fetchImpl);
       expect(result.xml).toBe(UNESCAPED_COMPROBANTE);
       expect(result.xml).not.toContain("&lt;");
       expect(result.xml).not.toContain("&gt;");
@@ -117,7 +117,7 @@ describe("fetchInvoiceXml", () => {
       const fetchImpl = makeFetch(
         soapResponse(autorizacionXml("AUTORIZADO", CDATA_COMPROBANTE)),
       );
-      const result = await fetchInvoiceXml(CLAVE, undefined, fetchImpl);
+      const result = await fetchDocumentXml(CLAVE, undefined, fetchImpl);
       expect(result.xml).toBe(CDATA_INNER);
       expect(result.xml).toContain("<factura");
       expect(result.xml).not.toContain("<![CDATA[");
@@ -129,7 +129,7 @@ describe("fetchInvoiceXml", () => {
       const fetchImpl = makeFetch(
         soapResponse(autorizacionXml("AUTORIZADO", ESCAPED_COMPROBANTE)),
       );
-      const result = await fetchInvoiceXml(CLAVE, undefined, fetchImpl);
+      const result = await fetchDocumentXml(CLAVE, undefined, fetchImpl);
       expect(result.filename).toBe(`${CLAVE}.xml`);
       expect(typeof result.xml).toBe("string");
       expect(result.xml.length).toBeGreaterThan(0);
@@ -142,7 +142,7 @@ describe("fetchInvoiceXml", () => {
         ),
       );
       const err = await rejectionError(
-        fetchInvoiceXml(CLAVE, undefined, fetchImpl),
+        fetchDocumentXml(CLAVE, undefined, fetchImpl),
       );
       expect(err).toBeInstanceOf(WebServiceError);
       const wsErr = err as WebServiceError;
@@ -160,7 +160,7 @@ describe("fetchInvoiceXml", () => {
         ),
       );
       const err = await rejectionError(
-        fetchInvoiceXml(CLAVE, undefined, fetchImpl),
+        fetchDocumentXml(CLAVE, undefined, fetchImpl),
       );
       expect(err).toBeInstanceOf(WebServiceError);
       expect((err as WebServiceError).code).toBe("WEBSERVICE_ERROR");
@@ -173,7 +173,7 @@ describe("fetchInvoiceXml", () => {
         throw new Error("connection refused");
       };
       const err = await rejectionError(
-        fetchInvoiceXml(CLAVE, undefined, failingFetch),
+        fetchDocumentXml(CLAVE, undefined, failingFetch),
       );
       expect(err).toBeInstanceOf(WebServiceError);
       const wsErr = err as WebServiceError;
@@ -199,7 +199,7 @@ describe("fetchInvoiceXml", () => {
       const fetchImpl = makeFetch(
         soapResponse(autorizacionXml("AUTORIZADO", ESCAPED_COMPROBANTE)),
       );
-      await fetchInvoiceXml(CLAVE, undefined, fetchImpl);
+      await fetchDocumentXml(CLAVE, undefined, fetchImpl);
       expect(fetchImpl.calls[0]?.url).toBe(DEFAULT_ENDPOINT);
     });
 
@@ -209,7 +209,7 @@ describe("fetchInvoiceXml", () => {
       const fetchImpl = makeFetch(
         soapResponse(autorizacionXml("AUTORIZADO", ESCAPED_COMPROBANTE)),
       );
-      await fetchInvoiceXml(CLAVE, undefined, fetchImpl);
+      await fetchDocumentXml(CLAVE, undefined, fetchImpl);
       expect(fetchImpl.calls[0]?.url).toBe(
         "https://celcer.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline",
       );
@@ -220,7 +220,7 @@ describe("fetchInvoiceXml", () => {
       const fetchImpl = makeFetch(
         soapResponse(autorizacionXml("AUTORIZADO", ESCAPED_COMPROBANTE)),
       );
-      await fetchInvoiceXml(CLAVE, "https://arg.example/ws", fetchImpl);
+      await fetchDocumentXml(CLAVE, "https://arg.example/ws", fetchImpl);
       expect(fetchImpl.calls[0]?.url).toBe("https://arg.example/ws");
     });
   });

@@ -1,8 +1,8 @@
 import { describe, test, expect } from "bun:test";
 import {
-  getReceivedInvoiceXml,
-  getReceivedInvoiceXmlSchema,
-} from "./getReceivedInvoiceXml.ts";
+  getReceivedDocumentXml,
+  getReceivedDocumentXmlSchema,
+} from "./getReceivedDocumentXml.ts";
 import type { FetchImpl } from "../sri/authorizationWs.ts";
 import { WebServiceError } from "../errors.ts";
 
@@ -19,14 +19,14 @@ function fetchThrowing(err: unknown): FetchImpl {
   };
 }
 
-describe("getReceivedInvoiceXmlSchema", () => {
+describe("getReceivedDocumentXmlSchema", () => {
   test("accepts a 49-digit claveAcceso", () => {
-    const parsed = getReceivedInvoiceXmlSchema.safeParse({ claveAcceso: CLAVE });
+    const parsed = getReceivedDocumentXmlSchema.safeParse({ claveAcceso: CLAVE });
     expect(parsed.success).toBe(true);
   });
 
   test("rejects a non-49-digit claveAcceso", () => {
-    const parsed = getReceivedInvoiceXmlSchema.safeParse({ claveAcceso: "123" });
+    const parsed = getReceivedDocumentXmlSchema.safeParse({ claveAcceso: "123" });
     expect(parsed.success).toBe(false);
   });
 });
@@ -35,7 +35,7 @@ function textOf(result: { content: ReadonlyArray<{ type: string; text?: string }
   return result.content[0]?.text ?? "";
 }
 
-describe("getReceivedInvoiceXml handler", () => {
+describe("getReceivedDocumentXml handler", () => {
   test("returns XML + filename on a successful AUTORIZADO fetch", async () => {
     const soapBody = [
       '<?xml version="1.0"?>',
@@ -54,7 +54,7 @@ describe("getReceivedInvoiceXml handler", () => {
       "</soapenv:Envelope>",
     ].join("\n");
 
-    const result = await getReceivedInvoiceXml(
+    const result = await getReceivedDocumentXml(
       { claveAcceso: CLAVE },
       fetchReturning(soapBody),
     );
@@ -65,7 +65,7 @@ describe("getReceivedInvoiceXml handler", () => {
   });
 
   test("maps WebServiceError to an MCP error result with estado + mensajes", async () => {
-    const result = await getReceivedInvoiceXml(
+    const result = await getReceivedDocumentXml(
       { claveAcceso: CLAVE },
       fetchThrowing(new WebServiceError("NO AUTORIZADO", ["30: CLAVE ACCESO NO ENCONTRADA"])),
     );
@@ -76,7 +76,7 @@ describe("getReceivedInvoiceXml handler", () => {
   });
 
   test("maps a generic error to an MCP error result", async () => {
-    const result = await getReceivedInvoiceXml(
+    const result = await getReceivedDocumentXml(
       { claveAcceso: CLAVE },
       fetchThrowing(new Error("network down")),
     );

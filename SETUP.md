@@ -8,7 +8,7 @@ bun install
 
 ## Install Playwright browser (chromium)
 
-Tool 1 (`list_received_invoices`) drives the SRI portal with Playwright headless.
+Tool 1 (`list_received_documents`) drives the SRI portal with Playwright.
 Install the Chromium browser binary once after installing dependencies:
 
 ```bash

@@ -9,7 +9,7 @@ export interface SearchPeriod {
   day?: number;
 }
 
-export interface InvoiceRecord {
+export interface DocumentRecord {
   rucEmisor: string;
   razonSocialEmisor: string;
   comprobante: string;

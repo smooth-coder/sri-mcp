@@ -80,7 +80,7 @@ function extractMensajes(mensajesNode: unknown): string[] {
   return arr.map(stringifyMensaje).filter((s) => s.length > 0);
 }
 
-export async function fetchInvoiceXml(
+export async function fetchDocumentXml(
   claveAcceso: string,
   endpoint?: string,
   fetchImpl: FetchImpl = fetch,

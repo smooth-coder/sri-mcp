@@ -1,6 +1,6 @@
 import { describe, test, expect } from "bun:test";
 import { parseReport } from "./reportParser.ts";
-import type { InvoiceRecord } from "../types.ts";
+import type { DocumentRecord } from "../types.ts";
 
 const CLAVE_A = "1".repeat(49);
 const CLAVE_B = "2".repeat(49);
@@ -53,7 +53,7 @@ describe("parseReport", () => {
         iva: 15,
         importeTotal: 115,
         numeroDocumentoModificado: "",
-      } satisfies InvoiceRecord);
+      } satisfies DocumentRecord);
     });
 
     test("maps all 12 fields correctly on the second record", () => {
@@ -71,7 +71,7 @@ describe("parseReport", () => {
         iva: 48.12,
         importeTotal: 248.62,
         numeroDocumentoModificado: "",
-      } satisfies InvoiceRecord);
+      } satisfies DocumentRecord);
     });
   });
 
