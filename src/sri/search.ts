@@ -3,24 +3,32 @@ import type { SearchPeriod } from "../types.ts";
 import { PortalError } from "../errors.ts";
 
 export async function searchByPeriod(page: Page, period: SearchPeriod): Promise<void> {
-  // Fill date range (DD/MM/YYYY — Ecuadorian format, matches dateFrom/dateTo)
-  const dateFromInput = page.locator('input[id*="fecIni"], input[id*="fechaIni"], input[id*="desde"], input[name*="fechaIni"], input[name*="fecIni"]').first();
-  const dateToInput = page.locator('input[id*="fecFin"], input[id*="fechaFin"], input[id*="hasta"], input[name*="fechaFin"], input[name*="fecFin"]').first();
+  // The SRI recibidos portal uses 3 separate <select> dropdowns for the date
+  // filter (not date-range text inputs): day (0=Todos..31), month (1..12),
+  // year (5 most recent years). IDs contain colons (frmPrincipal:dia) so we
+  // use attribute-based selectors with resilient fallbacks.
 
-  if (await dateFromInput.count() > 0) {
-    await dateFromInput.fill(period.dateFrom);
-  } else {
-    throw new PortalError("Fecha inicial (fecIni) input not found on recibidos search form");
+  // Year select
+  const yearSelect = page.locator('select[name="frmPrincipal:ano"], select[id="frmPrincipal:ano"], select[id*="ano"], select[name*="ano"]').first();
+  // Month select
+  const monthSelect = page.locator('select[name="frmPrincipal:mes"], select[id="frmPrincipal:mes"], select[id*="mes"], select[name*="mes"]').first();
+  // Day select
+  const daySelect = page.locator('select[name="frmPrincipal:dia"], select[id="frmPrincipal:dia"], select[id*="dia"], select[name*="dia"]').first();
+
+  if (await yearSelect.count() === 0) {
+    throw new PortalError("Year select (frmPrincipal:ano) not found on recibidos search form");
   }
-  if (await dateToInput.count() > 0) {
-    await dateToInput.fill(period.dateTo);
-  } else {
-    throw new PortalError("Fecha final (fecFin) input not found on recibidos search form");
+  if (await monthSelect.count() === 0) {
+    throw new PortalError("Month select (frmPrincipal:mes) not found on recibidos search form");
+  }
+  if (await daySelect.count() === 0) {
+    throw new PortalError("Day select (frmPrincipal:dia) not found on recibidos search form");
   }
 
-  // Leave comprobante type as "all" (do not change the select) so the report
-  // includes every comprobante type. Only set it if the caller needs a type.
-  // (The default select value already covers all types.)
+  // Select year, month, day. Day "0" = "Todos" (all days) when day is absent.
+  await yearSelect.selectOption(String(period.year));
+  await monthSelect.selectOption(String(period.month));
+  await daySelect.selectOption(period.day !== undefined ? String(period.day) : "0");
 
   await page.waitForTimeout(300);
 

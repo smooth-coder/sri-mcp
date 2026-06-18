@@ -4,14 +4,12 @@ import { ValidationError } from "../errors.ts";
 
 describe("expandPeriod", () => {
   describe("year + month", () => {
-    test("returns a single SearchPeriod with full-month dateFrom/dateTo", () => {
+    test("returns a single SearchPeriod for the full month", () => {
       const result = expandPeriod(2026, 3);
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual({
         year: 2026,
         month: 3,
-        dateFrom: "01/03/2026",
-        dateTo: "31/03/2026",
       });
     });
 
@@ -20,10 +18,14 @@ describe("expandPeriod", () => {
       expect(result[0]?.day).toBeUndefined();
     });
 
-    test("computes correct dateTo for a 30-day month", () => {
-      const result = expandPeriod(2026, 4);
-      expect(result[0]?.dateFrom).toBe("01/04/2026");
-      expect(result[0]?.dateTo).toBe("30/04/2026");
+    test("April has 30 days", () => {
+      const result = expandPeriod(2026, 4, 30);
+      expect(result).toHaveLength(1);
+      expect(result[0]).toEqual({
+        year: 2026,
+        month: 4,
+        day: 30,
+      });
     });
   });
 
@@ -36,30 +38,20 @@ describe("expandPeriod", () => {
       ]);
     });
 
-    test("first period is January full-month", () => {
+    test("first period is January", () => {
       const result = expandPeriod(2026);
       expect(result[0]).toEqual({
         year: 2026,
         month: 1,
-        dateFrom: "01/01/2026",
-        dateTo: "31/01/2026",
       });
     });
 
-    test("last period is December full-month", () => {
+    test("last period is December", () => {
       const result = expandPeriod(2026);
       expect(result[11]).toEqual({
         year: 2026,
         month: 12,
-        dateFrom: "01/12/2026",
-        dateTo: "31/12/2026",
       });
-    });
-
-    test("February dateTo is 28 for a non-leap year", () => {
-      const result = expandPeriod(2026);
-      expect(result[1]?.dateFrom).toBe("01/02/2026");
-      expect(result[1]?.dateTo).toBe("28/02/2026");
     });
 
     test("all periods share the same year", () => {
@@ -69,23 +61,21 @@ describe("expandPeriod", () => {
   });
 
   describe("year + month + day", () => {
-    test("returns a single SearchPeriod with day set and dateFrom == dateTo", () => {
+    test("returns a single SearchPeriod with day set", () => {
       const result = expandPeriod(2026, 3, 15);
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual({
         year: 2026,
         month: 3,
         day: 15,
-        dateFrom: "15/03/2026",
-        dateTo: "15/03/2026",
       });
     });
   });
 
   describe("leap-year handling", () => {
-    test("February has 29 days in a leap year (full month)", () => {
-      const result = expandPeriod(2024, 2);
-      expect(result[0]?.dateTo).toBe("29/02/2024");
+    test("February has 29 days in a leap year", () => {
+      // Feb 29 is valid (covered below); Feb 30 is not, even in a leap year.
+      expect(() => expandPeriod(2024, 2, 30)).toThrow(ValidationError);
     });
 
     test("February 29 is valid in a leap year", () => {
@@ -95,8 +85,6 @@ describe("expandPeriod", () => {
         year: 2024,
         month: 2,
         day: 29,
-        dateFrom: "29/02/2024",
-        dateTo: "29/02/2024",
       });
     });
 
@@ -104,14 +92,28 @@ describe("expandPeriod", () => {
       expect(() => expandPeriod(2026, 2, 29)).toThrow(ValidationError);
     });
 
+    test("February has 28 days in a non-leap year", () => {
+      const result = expandPeriod(2026, 2, 28);
+      expect(result).toHaveLength(1);
+      expect(result[0]).toEqual({
+        year: 2026,
+        month: 2,
+        day: 28,
+      });
+    });
+
     test("century year not divisible by 400 is NOT a leap year (2100)", () => {
-      const result = expandPeriod(2100, 2);
-      expect(result[0]?.dateTo).toBe("28/02/2100");
+      expect(() => expandPeriod(2100, 2, 29)).toThrow(ValidationError);
     });
 
     test("century year divisible by 400 IS a leap year (2000)", () => {
-      const result = expandPeriod(2000, 2);
-      expect(result[0]?.dateTo).toBe("29/02/2000");
+      const result = expandPeriod(2000, 2, 29);
+      expect(result).toHaveLength(1);
+      expect(result[0]).toEqual({
+        year: 2000,
+        month: 2,
+        day: 29,
+      });
     });
   });
 
