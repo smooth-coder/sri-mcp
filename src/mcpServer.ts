@@ -71,8 +71,7 @@ export function createServer(): McpServer {
       try {
         const records = await listReceivedInvoices(args);
         return {
-          content: [{ type: "text", text: JSON.stringify(records, null, 2) }],
-          structuredContent: { count: records.length, invoices: records },
+          content: [{ type: "text", text: JSON.stringify({ count: records.length, invoices: records }, null, 2) }],
         };
       } catch (err) {
         return toErrorResult(err);
