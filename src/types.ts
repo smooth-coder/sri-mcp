@@ -10,14 +10,18 @@ export interface SearchPeriod {
 }
 
 export interface InvoiceRecord {
-  claveAcceso: string;
+  rucEmisor: string;
+  razonSocialEmisor: string;
   comprobante: string;
   serie: string;
+  claveAcceso: string;
   fechaAutorizacion: string;
   fechaEmision: string;
+  identificacionReceptor: string;
   valorSinImpuestos: number;
   iva: number;
   importeTotal: number;
+  numeroDocumentoModificado: string;
 }
 
 export interface GetXmlResult {

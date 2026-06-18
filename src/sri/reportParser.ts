@@ -1,6 +1,19 @@
 import type { InvoiceRecord } from "../types.ts";
 
-const COLUMN_COUNT = 8;
+// SRI recibidos TXT report format (12 tab-separated columns):
+//   0  RUC_EMISOR
+//   1  RAZON_SOCIAL_EMISOR
+//   2  TIPO_COMPROBANTE
+//   3  SERIE_COMPROBANTE
+//   4  CLAVE_ACCESO (49 digits)
+//   5  FECHA_AUTORIZACION
+//   6  FECHA_EMISION
+//   7  IDENTIFICACION_RECEPTOR
+//   8  VALOR_SIN_IMPUESTOS
+//   9  IVA
+//  10  IMPORTE_TOTAL
+//  11  NUMERO_DOCUMENTO_MODIFICADO (often empty)
+const COLUMN_COUNT = 12;
 const CLAVE_ACCESO_RE = /^\d{49}$/;
 
 function parseDecimal(raw: string | undefined): number {
@@ -17,18 +30,22 @@ export function parseReport(txt: string): InvoiceRecord[] {
     const cols = lines[i]!.split("\t");
     if (cols.length < COLUMN_COUNT) continue;
 
-    const claveAcceso = cols[2]?.trim() ?? "";
+    const claveAcceso = cols[4]?.trim() ?? "";
     if (!CLAVE_ACCESO_RE.test(claveAcceso)) continue;
 
     records.push({
-      comprobante: cols[0]?.trim() ?? "",
-      serie: cols[1]?.trim() ?? "",
+      rucEmisor: cols[0]?.trim() ?? "",
+      razonSocialEmisor: cols[1]?.trim() ?? "",
+      comprobante: cols[2]?.trim() ?? "",
+      serie: cols[3]?.trim() ?? "",
       claveAcceso,
-      fechaAutorizacion: cols[3]?.trim() ?? "",
-      fechaEmision: cols[4]?.trim() ?? "",
-      valorSinImpuestos: parseDecimal(cols[5]),
-      iva: parseDecimal(cols[6]),
-      importeTotal: parseDecimal(cols[7]),
+      fechaAutorizacion: cols[5]?.trim() ?? "",
+      fechaEmision: cols[6]?.trim() ?? "",
+      identificacionReceptor: cols[7]?.trim() ?? "",
+      valorSinImpuestos: parseDecimal(cols[8]),
+      iva: parseDecimal(cols[9]),
+      importeTotal: parseDecimal(cols[10]),
+      numeroDocumentoModificado: cols[11]?.trim() ?? "",
     });
   }
 
