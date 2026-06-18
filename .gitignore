@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Bun cache
+.bun/
+
+# Build output
+dist/
+
+# Playwright browsers (when installed locally)
+/ms-playwright/
+/playwright/.cache/
+playwright-report/
+test-results/
+
+# Tooling artifacts
+.atl/
+
+# OS/editor
+.DS_Store
