@@ -8,8 +8,6 @@ export interface SearchPeriod {
   year: number;
   month: number;
   day?: number;
-  dateFrom: string;
-  dateTo: string;
 }
 
 export interface InvoiceRecord {
