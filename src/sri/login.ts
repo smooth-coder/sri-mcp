@@ -19,22 +19,22 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
     throw new LoginError("Login form not found on portal");
   });
 
-  // RUC / cedula field (may or may not exist separately)
-  const rucInput = page.locator('input[name*="ruc"], input[id*="ruc"], input[name*="RUC"], input[name*="cedula"]').first();
-  // Username field
-  const userInput = page.locator('input[name*="usuario"], input[id*="usuario"], input[name*="username"], input[name*="login"]').first();
+  // The SRI portal has a single "user" field (accepts cédula, RUC, or pasaporte)
+  // plus a password field. Find the user field by its common names/IDs.
+  const userInput = page.locator(
+    'input[name*="usuario"], input[id*="usuario"], input[name*="user"], input[id*="user"], input[name*="login"], input[id*="login"], input[name*="username"]'
+  ).first();
 
-  const hasRuc = await rucInput.count() > 0;
-  const hasUser = await userInput.count() > 0;
-
-  if (hasRuc) {
-    await rucInput.fill(creds.ruc);
-  }
-  if (hasUser && !hasRuc) {
-    await userInput.fill(creds.username);
-  } else if (!hasRuc && !hasUser) {
-    // No separate RUC field — put username in the first text input
-    await page.locator('input[type="text"]').first().fill(creds.username);
+  if (await userInput.count() > 0) {
+    await userInput.fill(creds.user);
+  } else {
+    // Fallback: the first non-password text input is the user field
+    const textInput = page.locator('input[type="text"]').first();
+    if (await textInput.count() > 0) {
+      await textInput.fill(creds.user);
+    } else {
+      throw new LoginError("User input field not found on login form");
+    }
   }
 
   await passInput.fill(creds.password);
