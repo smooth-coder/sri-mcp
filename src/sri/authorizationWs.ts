@@ -1,6 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import type { GetXmlResult } from "../types.ts";
-import { PortalError, WebServiceError } from "../errors.ts";
+import { WebServiceError } from "../errors.ts";
 
 export const DEFAULT_ENDPOINT =
   "https://cel.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline";
@@ -98,17 +98,16 @@ export async function fetchInvoiceXml(
   try {
     const response = await fetchImpl(resolvedEndpoint, init);
     if (!response.ok) {
-      throw new PortalError(
-        `SRI web service returned HTTP ${response.status} ${response.statusText}`,
-      );
+      throw new WebServiceError("TRANSPORT_ERROR", [
+        `HTTP ${response.status} ${response.statusText}`,
+      ]);
     }
     body = await response.text();
   } catch (err) {
-    if (err instanceof PortalError) throw err;
     if (err instanceof WebServiceError) throw err;
-    throw new PortalError(
-      `SRI web service request failed: ${err instanceof Error ? err.message : String(err)}`,
-    );
+    throw new WebServiceError("TRANSPORT_ERROR", [
+      err instanceof Error ? err.message : String(err),
+    ]);
   }
 
   const parsed = new XMLParser({
