@@ -13,14 +13,6 @@ function daysInMonth(year: number, month: number): number {
   return DAYS_IN_MONTH[month - 1] ?? 0;
 }
 
-function pad2(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function formatDate(year: number, month: number, day: number): string {
-  return `${pad2(day)}/${pad2(month)}/${year}`;
-}
-
 export function expandPeriod(
   year: number,
   month?: number,
@@ -41,15 +33,9 @@ export function expandPeriod(
           `Invalid day ${day} for ${year}-${m}; must be 1-${maxDay}`,
         );
       }
-      const dateStr = formatDate(year, m, day);
-      periods.push({ year, month: m, day, dateFrom: dateStr, dateTo: dateStr });
+      periods.push({ year, month: m, day });
     } else {
-      periods.push({
-        year,
-        month: m,
-        dateFrom: formatDate(year, m, 1),
-        dateTo: formatDate(year, m, daysInMonth(year, m)),
-      });
+      periods.push({ year, month: m });
     }
   }
 
