@@ -1,24 +1,24 @@
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { fetchInvoiceXml, type FetchImpl } from "../sri/authorizationWs.ts";
+import { fetchDocumentXml, type FetchImpl } from "../sri/authorizationWs.ts";
 import { WebServiceError } from "../errors.ts";
 
-export const getReceivedInvoiceXmlSchema = z.object({
+export const getReceivedDocumentXmlSchema = z.object({
   claveAcceso: z
     .string()
     .regex(/^\d{49}$/, "claveAcceso must be 49 digits"),
 });
 
-export type GetReceivedInvoiceXmlInput = z.infer<
-  typeof getReceivedInvoiceXmlSchema
+export type GetReceivedDocumentXmlInput = z.infer<
+  typeof getReceivedDocumentXmlSchema
 >;
 
-export async function getReceivedInvoiceXml(
-  input: GetReceivedInvoiceXmlInput,
+export async function getReceivedDocumentXml(
+  input: GetReceivedDocumentXmlInput,
   fetchImpl?: FetchImpl,
 ): Promise<CallToolResult> {
   try {
-    const result = await fetchInvoiceXml(input.claveAcceso, undefined, fetchImpl);
+    const result = await fetchDocumentXml(input.claveAcceso, undefined, fetchImpl);
     return {
       content: [{ type: "text", text: result.xml }],
       structuredContent: { xml: result.xml, filename: result.filename },
@@ -41,7 +41,7 @@ export async function getReceivedInvoiceXml(
       content: [
         {
           type: "text",
-          text: `Error retrieving invoice XML: ${
+            text: `Error retrieving document XML: ${
             err instanceof Error ? err.message : String(err)
           }`,
         },

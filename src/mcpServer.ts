@@ -1,13 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import {
-  getReceivedInvoiceXml,
-  getReceivedInvoiceXmlSchema,
-} from "./tools/getReceivedInvoiceXml.ts";
+  getReceivedDocumentXml,
+  getReceivedDocumentXmlSchema,
+} from "./tools/getReceivedDocumentXml.ts";
 import {
-  listReceivedInvoices,
-  listReceivedInvoicesSchema,
-} from "./tools/listReceivedInvoices.ts";
+  listReceivedDocuments,
+  listReceivedDocumentsSchema,
+} from "./tools/listReceivedDocuments.ts";
 import {
   CaptchaDetectedError,
   LoginError,
@@ -61,17 +61,17 @@ export function createServer(): McpServer {
   });
 
   server.registerTool(
-    "list_received_invoices",
+    "list_received_documents",
     {
       description:
-        "List received invoices from the SRI portal for a given RUC and date range. Logs into the SRI recibidos portal with Playwright (headless), searches the specified period, downloads the TXT report, and parses it into invoice records. Each record includes a 49-digit claveAcceso. If no month/day is given, all 12 months of the year are queried. The server is stateless: no documents or credentials are persisted.",
-      inputSchema: listReceivedInvoicesSchema,
+        "List received documents from the SRI portal for a given RUC and date range. Logs into the SRI recibidos portal with Playwright (headless), searches the specified period, downloads the TXT report, and parses it into document records. Each record includes a 49-digit claveAcceso. If no month/day is given, all 12 months of the year are queried. The server is stateless: no documents or credentials are persisted.",
+      inputSchema: listReceivedDocumentsSchema,
     },
     async (args) => {
       try {
-        const records = await listReceivedInvoices(args);
+        const records = await listReceivedDocuments(args);
         return {
-          content: [{ type: "text", text: JSON.stringify({ count: records.length, invoices: records }, null, 2) }],
+          content: [{ type: "text", text: JSON.stringify({ count: records.length, documents: records }, null, 2) }],
         };
       } catch (err) {
         return toErrorResult(err);
@@ -80,13 +80,13 @@ export function createServer(): McpServer {
   );
 
   server.registerTool(
-    "get_received_invoice_xml",
+    "get_received_document_xml",
     {
       description:
-        "Retrieve the authorized XML for a single received invoice by its 49-digit claveAcceso. Calls the SRI AutorizacionComprobantesOffline SOAP web service and returns the AUTORIZADO comprobante XML plus a filename ({claveAcceso}.xml). The endpoint defaults to the SRI production URL and can be overridden with the SRI_WS_ENDPOINT environment variable.",
-      inputSchema: getReceivedInvoiceXmlSchema,
+        "Retrieve the authorized XML for a single received document by its 49-digit claveAcceso. Calls the SRI AutorizacionComprobantesOffline SOAP web service and returns the AUTORIZADO comprobante XML plus a filename ({claveAcceso}.xml). The endpoint defaults to the SRI production URL and can be overridden with the SRI_WS_ENDPOINT environment variable.",
+      inputSchema: getReceivedDocumentXmlSchema,
     },
-    async (args) => getReceivedInvoiceXml(args),
+    async (args) => getReceivedDocumentXml(args),
   );
 
   return server;

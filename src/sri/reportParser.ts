@@ -1,4 +1,4 @@
-import type { InvoiceRecord } from "../types.ts";
+import type { DocumentRecord } from "../types.ts";
 
 // SRI recibidos TXT report format (12 tab-separated columns):
 //   0  RUC_EMISOR
@@ -20,11 +20,11 @@ function parseDecimal(raw: string | undefined): number {
   return parseFloat(raw?.replace(",", ".") ?? "0") || 0;
 }
 
-export function parseReport(txt: string): InvoiceRecord[] {
+export function parseReport(txt: string): DocumentRecord[] {
   const lines = txt.split(/\r?\n/).filter((line) => line.trim() !== "");
   if (lines.length < 2) return [];
 
-  const records: InvoiceRecord[] = [];
+  const records: DocumentRecord[] = [];
 
   for (let i = 1; i < lines.length; i++) {
     const cols = lines[i]!.split("\t");

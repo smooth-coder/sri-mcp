@@ -12,7 +12,7 @@ describe("createServer", () => {
       _registeredTools: Record<string, unknown>;
     })._registeredTools;
 
-    expect(tools["list_received_invoices"]).toBeDefined();
-    expect(tools["get_received_invoice_xml"]).toBeDefined();
+    expect(tools["list_received_documents"]).toBeDefined();
+    expect(tools["get_received_document_xml"]).toBeDefined();
   });
 });
