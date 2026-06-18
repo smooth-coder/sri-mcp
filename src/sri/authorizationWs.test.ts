@@ -1,6 +1,6 @@
 import { describe, test, expect, afterEach } from "bun:test";
 import { fetchInvoiceXml, type FetchImpl } from "./authorizationWs.ts";
-import { WebServiceError, PortalError } from "../errors.ts";
+import { WebServiceError } from "../errors.ts";
 
 const DEFAULT_ENDPOINT =
   "https://cel.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline";
@@ -168,15 +168,21 @@ describe("fetchInvoiceXml", () => {
   });
 
   describe("network failure", () => {
-    test("throws PortalError when fetch rejects", async () => {
+    test("throws WebServiceError(TRANSPORT_ERROR) when fetch rejects", async () => {
       const failingFetch: FetchImpl = async () => {
         throw new Error("connection refused");
       };
       const err = await rejectionError(
         fetchInvoiceXml(CLAVE, undefined, failingFetch),
       );
-      expect(err).toBeInstanceOf(PortalError);
-      expect((err as Error).message).toContain("connection refused");
+      expect(err).toBeInstanceOf(WebServiceError);
+      const wsErr = err as WebServiceError;
+      expect(wsErr.estado).toBe("TRANSPORT_ERROR");
+      expect(wsErr.mensajes).toBeInstanceOf(Array);
+      expect(wsErr.mensajes.length).toBeGreaterThan(0);
+      expect(wsErr.mensajes.some((m) => m.includes("connection refused"))).toBe(
+        true,
+      );
     });
   });
 
