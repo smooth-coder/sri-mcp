@@ -5,7 +5,7 @@ An MCP (Model Context Protocol) server for retrieving Ecuadorian SRI received do
 ## Prerequisites
 
 - [Bun](https://bun.sh) 1.3+
-- Playwright Chromium browser (installed via the command below)
+- Playwright Firefox browser (installed via the command below)
 
 ## Environment variables
 
@@ -33,6 +33,85 @@ Starts the MCP server over stdio:
 ```bash
 bun run dev
 ```
+
+## Usage in MCP clients
+
+This server speaks MCP over stdio — point your MCP client at it via `bun run src/index.ts` (run from a clone of this repo). Replace `/absolute/path/to/mcp-sri` and the credential placeholders in the examples below with your own values (see [Environment variables](#environment-variables)); `SRI_WS_ENDPOINT` is optional and omitted here.
+
+### Claude Desktop
+
+Config file location:
+
+| OS      | Path                                                         |
+| ------- | ------------------------------------------------------------ |
+| macOS   | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| Windows | `%APPDATA%\Claude\claude_desktop_config.json`                |
+
+Merge this into the `mcpServers` object in that file:
+
+```json
+{
+  "mcpServers": {
+    "mcp-sri": {
+      "command": "bun",
+      "args": ["run", "src/index.ts"],
+      "cwd": "/absolute/path/to/mcp-sri",
+      "env": {
+        "SRI_USER": "your-cedula-or-ruc",
+        "SRI_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+### Cursor
+
+Config file: `.cursor/mcp.json` (project-scoped) or `~/.cursor/mcp.json` (global). Cursor's stdio config has no `cwd` field, so the repo path goes in `args`:
+
+```json
+{
+  "mcpServers": {
+      "mcp-sri": {
+        "type": "stdio",
+        "command": "bun",
+        "args": ["run", "/absolute/path/to/mcp-sri/src/index.ts"],
+        "env": {
+          "SRI_USER": "your-cedula-or-ruc",
+          "SRI_PASSWORD": "your-password"
+        }
+      }
+  }
+}
+```
+
+If `.cursor/mcp.json` lives inside the repo, `${workspaceFolder}` replaces the hardcoded path: `"args": ["run", "${workspaceFolder}/src/index.ts"]`.
+
+### Generic stdio client
+
+Any MCP client with stdio support uses the same shape (`command`, `args`, `env`, optional `cwd`):
+
+```json
+{
+  "command": "bun",
+  "args": ["run", "src/index.ts"],
+  "cwd": "/absolute/path/to/mcp-sri",
+  "env": {
+    "SRI_USER": "your-cedula-or-ruc",
+    "SRI_PASSWORD": "your-password"
+  }
+}
+```
+
+### Verify
+
+Restart the client and confirm both tools are listed: `list_received_documents` and `get_received_document_xml`. To test without a full client, run the MCP inspector:
+
+```bash
+npx @modelcontextprotocol/inspector bun run src/index.ts
+```
+
+> Keep credentials in the client config or your environment — never paste them into a chat. The server never logs them.
 
 ## Typecheck
 
