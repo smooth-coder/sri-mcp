@@ -7,11 +7,23 @@ An MCP (Model Context Protocol) server for retrieving Ecuadorian SRI received do
 - [Bun](https://bun.sh) 1.3+
 - Playwright Chromium browser (installed via the command below)
 
+## Environment variables
+
+| Variable          | Required | Used by                     | Description                                                                                               |
+| ----------------- | -------- | --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `SRI_USER`        | yes\*    | `list_received_documents`   | SRI portal user (cédula, RUC, or pasaporte). Required only to use `list_received_documents`.             |
+| `SRI_PASSWORD`    | yes\*    | `list_received_documents`   | SRI portal password. Required only to use `list_received_documents`.                                     |
+| `SRI_WS_ENDPOINT` | no       | `get_received_document_xml` | Overrides the SOAP endpoint for `get_received_document_xml` (defaults to the SRI production URL).        |
+
+\* Required only for `list_received_documents`. The server starts without them
+and `get_received_document_xml` works regardless. If `list_received_documents`
+is called without both set, it returns an error result instead of attempting a login.
+
 ## Install
 
 ```bash
 bun install
-bunx playwright install chromium
+bunx playwright install firefox
 ```
 
 ## Run
@@ -44,8 +56,6 @@ Lists received documents from the SRI portal for a given RUC and date range.
 
 | Field     | Type   | Required | Notes                                            |
 | --------- | ------ | -------- | ------------------------------------------------ |
-| `user`    | string | yes      | Portal user (cédula, RUC, or pasaporte)          |
-| `password` | string | yes      | Portal password                                  |
 | `year`    | number | yes      | Integer, 2000-2100                               |
 | `month`    | number   | no       | Integer, 1-12. Omit to query all 12 months       |
 | `day`      | number   | no       | Integer, 1-31. With `month`, scopes within that month; without `month`, scopes that day-of-month across all 12 months (e.g. `{ year: 2026, day: 15 }` queries the 15th of every month in 2026) |
@@ -53,8 +63,8 @@ Lists received documents from the SRI portal for a given RUC and date range.
 **What it does**
 
 1. Expands the date range into one or more monthly periods (12 periods when only `year` is given).
-2. Launches a headless Chromium browser via Playwright.
-3. Logs into the SRI recibidos portal with the provided credentials.
+2. Launches a headed Firefox browser via Playwright (Firefox avoids the SRI portal's Chromium-automation captcha detection).
+3. Logs into the SRI recibidos portal with the configured SRI credentials.
 4. For each period: searches by date range, downloads the "Descargar reporte" TXT, and parses it into document records.
 5. Returns a merged list of `DocumentRecord` objects, each containing a 49-digit `claveAcceso`.
 
@@ -88,8 +98,9 @@ Override with the `SRI_WS_ENDPOINT` environment variable.
 1. **Start the server and connect.** Run `bun run dev` and connect with
    [`@modelcontextprotocol/inspector`](https://github.com/modelcontextprotocol/inspector)
    (or any MCP client).
-2. **List documents.** Call `list_received_documents` with test credentials and a
-   year. Confirm the response contains rows with 49-digit `claveAcceso` values.
+2. **List documents.** Ensure `SRI_USER` and `SRI_PASSWORD` are set in your
+   environment, then call `list_received_documents` with a year. Confirm the
+   response contains rows with 49-digit `claveAcceso` values.
 3. **Get document XML.** Take a `claveAcceso` from step 2 and call
    `get_received_document_xml`. Confirm the response is valid `AUTORIZADO` XML.
 4. **Error cases.** Test the captcha scenario (expect a `CAPTCHA_DETECTED`
