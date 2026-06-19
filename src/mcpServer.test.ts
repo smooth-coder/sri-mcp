@@ -1,18 +1,68 @@
-import { describe, test, expect } from "bun:test";
+import { describe, test, expect, mock } from "bun:test";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
 import { createServer } from "./mcpServer.ts";
+import type { SriCredentials } from "./types.ts";
+
+const MOCK_CREDS: SriCredentials = { user: "u", password: "p" };
+
+let listReceivedDocumentsCalled = false;
+
+mock.module("./tools/listReceivedDocuments.ts", () => ({
+  listReceivedDocuments: () => {
+    listReceivedDocumentsCalled = true;
+    throw new Error(
+      "listReceivedDocuments must NOT be called when credentials are undefined",
+    );
+  },
+  listReceivedDocumentsSchema: z.object({}),
+}));
+
+function expectBothToolsRegistered(server: McpServer): void {
+  expect(server).toBeInstanceOf(McpServer);
+
+  const tools = (server as unknown as {
+    _registeredTools: Record<string, unknown>;
+  })._registeredTools;
+
+  expect(tools["list_received_documents"]).toBeDefined();
+  expect(tools["get_received_document_xml"]).toBeDefined();
+}
+
+type ListReceivedDocumentsHandler = (
+  args: unknown,
+  extra: unknown,
+) => Promise<{
+  isError: boolean;
+  content: Array<{ type: string; text: string }>;
+}>;
 
 describe("createServer", () => {
-  test("returns an McpServer instance with both tools registered", () => {
-    const server = createServer();
+  test("registers both tools when credentials are provided", () => {
+    expectBothToolsRegistered(createServer(MOCK_CREDS));
+  });
 
-    expect(server).toBeInstanceOf(McpServer);
+  test("registers both tools (and still starts) when credentials are undefined", () => {
+    expectBothToolsRegistered(createServer(undefined));
+  });
 
-    const tools = (server as unknown as {
-      _registeredTools: Record<string, unknown>;
-    })._registeredTools;
+  test("returns an isError result and does not call listReceivedDocuments when credentials are undefined", async () => {
+    listReceivedDocumentsCalled = false;
 
-    expect(tools["list_received_documents"]).toBeDefined();
-    expect(tools["get_received_document_xml"]).toBeDefined();
+    const server = createServer(undefined);
+    const handler = (
+      server as unknown as {
+        _registeredTools: {
+          list_received_documents: { handler: ListReceivedDocumentsHandler };
+        };
+      }
+    )._registeredTools.list_received_documents.handler;
+
+    const result = await handler({ year: 2026 }, {});
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0]!.text).toContain("SRI_USER");
+    expect(result.content[0]!.text).toContain("SRI_PASSWORD");
+    expect(listReceivedDocumentsCalled).toBe(false);
   });
 });

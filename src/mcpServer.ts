@@ -15,6 +15,7 @@ import {
   ValidationError,
   WebServiceError,
 } from "./errors.ts";
+import type { SriCredentials } from "./types.ts";
 
 function toErrorResult(err: unknown): CallToolResult {
   if (err instanceof WebServiceError) {
@@ -54,7 +55,7 @@ function toErrorResult(err: unknown): CallToolResult {
   };
 }
 
-export function createServer(): McpServer {
+export function createServer(creds?: SriCredentials | undefined): McpServer {
   const server = new McpServer({
     name: "mcp-sri",
     version: "0.0.0",
@@ -64,12 +65,23 @@ export function createServer(): McpServer {
     "list_received_documents",
     {
       description:
-        "List all electronic documents (facturas, notas de crédito, notas de débito, retenciones, liquidaciones, etc.) received from the SRI (Ecuador tax authority) for a given period. Each document includes emitter details (RUC, business name), document type, serie, authorization and emission dates, receiver ID, tax breakdown (net, IVA, total), and the 49-digit clave de acceso. If no month is given, all 12 months of the year are queried; if no day is given, all days of the month. Requires SRI credentials (user + password).",
+        "List all electronic documents (facturas, notas de crédito, notas de débito, retenciones, liquidaciones, etc.) received from the SRI (Ecuador tax authority) for a given period. Each document includes emitter details (RUC, business name), document type, serie, authorization and emission dates, receiver ID, tax breakdown (net, IVA, total), and the 49-digit clave de acceso. If no month is given, all 12 months of the year are queried; if no day is given, all days of the month. Requires SRI credentials, which must be configured via the SRI_USER and SRI_PASSWORD environment variables (not passed as tool arguments).",
       inputSchema: listReceivedDocumentsSchema,
     },
     async (args) => {
+      if (creds === undefined) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: "SRI credentials not configured: set the SRI_USER and SRI_PASSWORD environment variables to use list_received_documents.",
+            },
+          ],
+          isError: true,
+        };
+      }
       try {
-        const records = await listReceivedDocuments(args);
+        const records = await listReceivedDocuments(args, creds);
         return {
           content: [{ type: "text", text: JSON.stringify({ count: records.length, documents: records }, null, 2) }],
         };

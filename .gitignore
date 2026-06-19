@@ -18,3 +18,8 @@ test-results/
 
 # OS/editor
 .DS_Store
+
+# Local environment files (never commit real credentials)
+.env
+.env.local
+.env.*.local

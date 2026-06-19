@@ -8,7 +8,7 @@
     "dev": "bun run src/index.ts",
     "typecheck": "bunx tsc --noEmit",
     "test": "bun test",
-    "playwright:install": "bunx playwright install chromium"
+    "playwright:install": "bunx playwright install firefox"
   },
   "engines": {
     "bun": ">=1.3.0"

@@ -5,14 +5,12 @@ import { login } from "../sri/login.ts";
 import { searchByPeriod } from "../sri/search.ts";
 import { downloadReport } from "../sri/report.ts";
 import { parseReport } from "../sri/reportParser.ts";
-import type { DocumentRecord } from "../types.ts";
+import type { DocumentRecord, SriCredentials } from "../types.ts";
 
 const SRI_RECIBIDOS_URL =
   "https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/consultas/recibidos/comprobantesRecibidos.jsf";
 
 export const listReceivedDocumentsSchema = z.object({
-  user: z.string().min(1),
-  password: z.string().min(1),
   year: z.number().int().min(2000).max(2100),
   month: z.number().int().min(1).max(12).optional(),
   day: z.number().int().min(1).max(31).optional(),
@@ -23,9 +21,10 @@ export type ListReceivedDocumentsInput = z.infer<
 >;
 
 export async function listReceivedDocuments(
-  input: ListReceivedDocumentsInput,
+  args: ListReceivedDocumentsInput,
+  creds: SriCredentials,
 ): Promise<DocumentRecord[]> {
-  const periods = expandPeriod(input.year, input.month, input.day);
+  const periods = expandPeriod(args.year, args.month, args.day);
 
   // Use Firefox: Playwright's Firefox does not expose navigator.webdriver
   // and leaves far fewer automation fingerprints than Chromium. The SRI
@@ -36,8 +35,8 @@ export async function listReceivedDocuments(
     const page = await browser.newPage();
 
     await login(page, {
-      user: input.user,
-      password: input.password,
+      user: creds.user,
+      password: creds.password,
     });
 
     // Navigate to the recibidos search page. The SRI may redirect to OAuth
