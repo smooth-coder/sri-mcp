@@ -13,6 +13,56 @@ const SRI_RECIBIDOS_URL =
   "https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/consultas/recibidos/comprobantesRecibidos.jsf";
 const SRI_BROWSER_LANGUAGES = ["es-EC", "es", "en-US"];
 const MAX_SEARCH_ATTEMPTS = 2;
+export const SRI_MONTH_OPTIONS = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+] as const;
+
+export type SriMonthOption = typeof SRI_MONTH_OPTIONS[number];
+
+const MONTH_NUMBER_BY_NAME: Record<SriMonthOption, number> = {
+  Enero: 1,
+  Febrero: 2,
+  Marzo: 3,
+  Abril: 4,
+  Mayo: 5,
+  Junio: 6,
+  Julio: 7,
+  Agosto: 8,
+  Septiembre: 9,
+  Octubre: 10,
+  Noviembre: 11,
+  Diciembre: 12,
+};
+
+export function getSriYearOptions(currentYear = new Date().getFullYear()): [string, string, string, string, string] {
+  return [
+    String(currentYear),
+    String(currentYear - 1),
+    String(currentYear - 2),
+    String(currentYear - 3),
+    String(currentYear - 4),
+  ];
+}
+
+export function getMonthNumber(month?: SriMonthOption): number | undefined {
+  if (month === undefined) {
+    return undefined;
+  }
+  return MONTH_NUMBER_BY_NAME[month];
+}
+
+const sriYearOptions = getSriYearOptions();
 
 export function isOnRecibidosPage(url: string): boolean {
   try {
@@ -46,8 +96,8 @@ async function searchAndDownloadReport(page: Page, period: SearchPeriod): Promis
 }
 
 export const listReceivedDocumentsSchema = z.object({
-  year: z.number().int().min(2000).max(2100),
-  month: z.number().int().min(1).max(12).optional(),
+  year: z.enum(sriYearOptions),
+  month: z.enum(SRI_MONTH_OPTIONS).optional(),
   day: z.number().int().min(1).max(31).optional(),
 });
 
@@ -59,7 +109,7 @@ export async function listReceivedDocuments(
   args: ListReceivedDocumentsInput,
   creds: SriCredentials,
 ): Promise<DocumentRecord[]> {
-  const periods = expandPeriod(args.year, args.month, args.day);
+  const periods = expandPeriod(Number(args.year), getMonthNumber(args.month), args.day);
   const headless = loadSriHeadless();
 
   // Use Firefox: Playwright's Firefox does not expose navigator.webdriver
