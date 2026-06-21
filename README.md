@@ -13,7 +13,7 @@ An MCP (Model Context Protocol) server for retrieving Ecuadorian SRI received do
 | ----------------- | -------- | --------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `SRI_USER`        | yes\*    | `list_received_documents`   | SRI portal user (cédula, RUC, or pasaporte). Required only to use `list_received_documents`.             |
 | `SRI_PASSWORD`    | yes\*    | `list_received_documents`   | SRI portal password. Required only to use `list_received_documents`.                                     |
-| `SRI_HEADLESS`    | no       | `list_received_documents`   | Set to `false` if you want to see the Playwright Firefox browser. Defaults to `true` (headless). Only `true` / `false` are supported. |
+| `SRI_HEADLESS`    | no       | `list_received_documents`   | Set to `false` if you want to see the Playwright Firefox browser. Defaults to `true` (headless). Only `true` / `false` are supported; any other value is invalid. |
 | `SRI_WS_ENDPOINT` | no       | `get_received_document_xml` | Overrides the SOAP endpoint for `get_received_document_xml` (defaults to the SRI production URL).        |
 
 \* Required only for `list_received_documents`. The server starts without them

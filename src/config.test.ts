@@ -84,10 +84,12 @@ describe("loadSriHeadless", () => {
     }
   });
 
-  test("treats unknown values as the default true", () => {
+  test("throws for non-boolean values", () => {
     for (const value of ["1", "0", "yes", "no", "on", "off", "maybe"]) {
       process.env.SRI_HEADLESS = value;
-      expect(loadSriHeadless()).toBe(true);
+      expect(() => loadSriHeadless()).toThrow(
+        'Invalid SRI_HEADLESS value: expected "true" or "false"',
+      );
     }
   });
 });

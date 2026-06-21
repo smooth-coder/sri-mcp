@@ -28,8 +28,11 @@ export function loadSriHeadless(): boolean {
   if (!value) {
     return true;
   }
+  if (value === "true") {
+    return true;
+  }
   if (value === "false") {
     return false;
   }
-  return true;
+  throw new Error('Invalid SRI_HEADLESS value: expected "true" or "false"');
 }
