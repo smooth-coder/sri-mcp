@@ -29,6 +29,12 @@ function expectBothToolsRegistered(server: McpServer): void {
   expect(tools["get_received_document_xml"]).toBeDefined();
 }
 
+function getRegisteredTools(server: McpServer): Record<string, unknown> {
+  return (server as unknown as {
+    _registeredTools: Record<string, unknown>;
+  })._registeredTools;
+}
+
 type ListReceivedDocumentsHandler = (
   args: unknown,
   extra: unknown,
@@ -40,6 +46,30 @@ type ListReceivedDocumentsHandler = (
 describe("createServer", () => {
   test("registers both tools when credentials are provided", () => {
     expectBothToolsRegistered(createServer(MOCK_CREDS));
+  });
+
+  test("registers read-only open-world annotations for both tools", () => {
+    const tools = getRegisteredTools(createServer(MOCK_CREDS)) as Record<
+      string,
+      {
+        annotations?: {
+          readOnlyHint?: boolean;
+          idempotentHint?: boolean;
+          openWorldHint?: boolean;
+        };
+      }
+    >;
+
+    expect(tools.list_received_documents?.annotations).toEqual({
+      readOnlyHint: true,
+      idempotentHint: true,
+      openWorldHint: true,
+    });
+    expect(tools.get_received_document_xml?.annotations).toEqual({
+      readOnlyHint: true,
+      idempotentHint: true,
+      openWorldHint: true,
+    });
   });
 
   test("registers both tools (and still starts) when credentials are undefined", () => {
