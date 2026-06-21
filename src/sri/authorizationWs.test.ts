@@ -68,9 +68,7 @@ function makeFetch(
   return Object.assign(fn, { calls });
 }
 
-async function rejectionError<T>(
-  promise: Promise<T>,
-): Promise<unknown> {
+async function rejectionError<T>(promise: Promise<T>): Promise<unknown> {
   try {
     await promise;
   } catch (err) {
@@ -101,7 +99,6 @@ describe("fetchDocumentXml", () => {
         `<claveAccesoComprobante>${CLAVE}</claveAccesoComprobante>`,
       );
     });
-
   });
 
   describe("comprobante unescaping", () => {
@@ -140,9 +137,7 @@ describe("fetchDocumentXml", () => {
 
     test("throws WebServiceError with estado and mensajes when estado != AUTORIZADO", async () => {
       const fetchImpl = makeFetch(
-        soapResponse(
-          autorizacionXml("NO AUTORIZADO", "", MENSAJES_INNER),
-        ),
+        soapResponse(autorizacionXml("NO AUTORIZADO", "", MENSAJES_INNER)),
       );
       const err = await rejectionError(
         fetchDocumentXml(CLAVE, undefined, fetchImpl),
@@ -192,7 +187,9 @@ describe("fetchDocumentXml", () => {
       const timeoutFetch: FetchImpl = async (_input, init) => {
         const signal = init?.signal;
         expect(signal).toBeInstanceOf(AbortSignal);
-        throw Object.assign(new Error("operation timed out"), { name: "TimeoutError" });
+        throw Object.assign(new Error("operation timed out"), {
+          name: "TimeoutError",
+        });
       };
       const err = await rejectionError(
         fetchDocumentXml(CLAVE, undefined, timeoutFetch),

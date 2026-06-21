@@ -4,9 +4,7 @@ import { fetchDocumentXml, type FetchImpl } from "../sri/authorizationWs.ts";
 import { toToolErrorResult } from "../toolErrorResult.ts";
 
 export const getReceivedDocumentXmlSchema = z.object({
-  claveAcceso: z
-    .string()
-    .regex(/^\d{49}$/, "claveAcceso must be 49 digits"),
+  claveAcceso: z.string().regex(/^\d{49}$/, "claveAcceso must be 49 digits"),
 });
 
 export type GetReceivedDocumentXmlInput = z.infer<
@@ -18,7 +16,11 @@ export async function getReceivedDocumentXml(
   fetchImpl?: FetchImpl,
 ): Promise<CallToolResult> {
   try {
-    const result = await fetchDocumentXml(input.claveAcceso, undefined, fetchImpl);
+    const result = await fetchDocumentXml(
+      input.claveAcceso,
+      undefined,
+      fetchImpl,
+    );
     return {
       content: [{ type: "text", text: result.xml }],
       structuredContent: { xml: result.xml, filename: result.filename },

@@ -14,33 +14,43 @@ export type FetchImpl = (
 const AUTORIZADO = "AUTORIZADO";
 
 function decodeXmlEntities(value: string): string {
-  return value.replace(/&(?:lt|gt|amp|quot|apos);|&#(?:\d+|x[0-9a-fA-F]+);/g, (entity) => {
-    switch (entity) {
-      case "&lt;":
-        return "<";
-      case "&gt;":
-        return ">";
-      case "&amp;":
-        return "&";
-      case "&quot;":
-        return '"';
-      case "&apos;":
-        return "'";
-      default:
-        if (entity.startsWith("&#x")) {
-          return String.fromCodePoint(Number.parseInt(entity.slice(3, -1), 16));
-        }
-        return String.fromCodePoint(Number.parseInt(entity.slice(2, -1), 10));
-    }
-  });
+  return value.replace(
+    /&(?:lt|gt|amp|quot|apos);|&#(?:\d+|x[0-9a-fA-F]+);/g,
+    (entity) => {
+      switch (entity) {
+        case "&lt;":
+          return "<";
+        case "&gt;":
+          return ">";
+        case "&amp;":
+          return "&";
+        case "&quot;":
+          return '"';
+        case "&apos;":
+          return "'";
+        default:
+          if (entity.startsWith("&#x")) {
+            return String.fromCodePoint(
+              Number.parseInt(entity.slice(3, -1), 16),
+            );
+          }
+          return String.fromCodePoint(Number.parseInt(entity.slice(2, -1), 10));
+      }
+    },
+  );
 }
 
 function normalizeComprobanteXml(comprobante: string): string {
-  return comprobante.includes("&") ? decodeXmlEntities(comprobante) : comprobante;
+  return comprobante.includes("&")
+    ? decodeXmlEntities(comprobante)
+    : comprobante;
 }
 
 function getTransportErrorMessage(err: unknown): string {
-  if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
+  if (
+    err instanceof Error &&
+    (err.name === "AbortError" || err.name === "TimeoutError")
+  ) {
     return `SOAP request timed out after ${SRI_ACTION_TIMEOUT_MS}ms`;
   }
   return err instanceof Error ? err.message : String(err);
@@ -140,7 +150,9 @@ export async function fetchDocumentXml(
     body = await response.text();
   } catch (err) {
     if (err instanceof WebServiceError) throw err;
-    throw new WebServiceError("TRANSPORT_ERROR", [getTransportErrorMessage(err)]);
+    throw new WebServiceError("TRANSPORT_ERROR", [
+      getTransportErrorMessage(err),
+    ]);
   }
 
   const parsed = new XMLParser({
