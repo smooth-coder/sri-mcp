@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.bun/
+ms-playwright/
+playwright/.cache/
+playwright-report/
+test-results/
+bun.lock
