@@ -136,9 +136,9 @@ Lists received documents from the SRI portal for a given RUC and date range.
 
 | Field     | Type   | Required | Notes                                            |
 | --------- | ------ | -------- | ------------------------------------------------ |
-| `year`    | number | yes      | Integer, 2000-2100                               |
-| `month`    | number   | no       | Integer, 1-12. Omit to query all 12 months       |
-| `day`      | number   | no       | Integer, 1-31. With `month`, scopes within that month; without `month`, scopes that day-of-month across all 12 months (e.g. `{ year: 2026, day: 15 }` queries the 15th of every month in 2026) |
+| `year`    | string | yes      | One of the 5 years exposed by the SRI portal, newest first (dynamic at server start). Example today: `"2026"`, `"2025"`, `"2024"`, `"2023"`, `"2022"`. |
+| `month`    | string   | no       | Spanish month name with capitalized first letter: `"Enero"` .. `"Diciembre"`. Omit to query all 12 months. |
+| `day`      | number   | no       | Integer, 1-31. With `month`, scopes within that month; without `month`, scopes that day-of-month across all 12 months (e.g. `{ year: "2026", day: 15 }` queries the 15th of every month in 2026) |
 
 **What it does**
 
