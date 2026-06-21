@@ -8,7 +8,7 @@ import {
   listReceivedDocumentsSchema,
 } from "./tools/list-received-documents.ts";
 import type { SriCredentials } from "./types.ts";
-import { toToolErrorResult } from "./tool-error-result.ts";
+import { toToolErrorResult } from "./utils/tool-error-result.ts";
 
 export function createServer(creds?: SriCredentials | undefined): McpServer {
   const server = new McpServer({
