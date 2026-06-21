@@ -6,15 +6,13 @@ import { SRI_ACTION_TIMEOUT_MS } from "./constants.ts";
 const SRI_LOGIN_URL =
   "https://srienlinea.sri.gob.ec/tuportal-internet/accederAplicacion.jspa" +
   "?redireccion=57&idGrupo=55";
-// The SRI portal uses accederAplicacion.jspa to initiate a Keycloak session
-// scoped to tuportal-internet, which is the same domain that hosts the
-// comprobantes-electronicos-internet (recibidos) app. Using the raw Keycloak
-// endpoint with client_id=app-sri-claves-angular sets a session for the
-// sri-en-linea app instead, which is NOT valid for recibidos — that's why
-// navigating to comprobantesRecibidos.jsf bounced back to login.
+// accederAplicacion.jspa scopes the Keycloak session to tuportal-internet,
+// the domain that also hosts comprobantes-electronicos-internet (recibidos).
+// The raw Keycloak endpoint (client_id=app-sri-claves-angular) instead scopes
+// the session to sri-en-linea, which recibidos rejects — navigating straight
+// to comprobantesRecibidos.jsf with that session bounces back to login.
 
 export async function login(page: Page, creds: SriCredentials): Promise<void> {
-  // Load the login page with retry (the SRI portal can be flaky).
   let pageLoadRetries = 4;
   let loaded = false;
   while (pageLoadRetries > 0 && !loaded) {
@@ -35,27 +33,22 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
     }
   }
 
-  // Wait for the Keycloak login form and fill credentials, with retries.
   let retries = 4;
   while (retries > 0) {
     try {
-      // Wait for the Keycloak form to render
       await page.waitForSelector("#kc-form-login", {
         state: "visible",
         timeout: 5000,
       });
 
-      // Check for captcha before filling
       const captcha = await page.$(
         '[id*="captcha"], img[src*="captcha"], .captcha, #captchaImg',
       );
       if (captcha) throw new CaptchaDetectedError();
 
-      // Fill user + password
       await page.fill("#usuario", creds.user);
       await page.fill("#password", creds.password);
 
-      // Click submit and wait for navigation away from the login form
       await Promise.all([
         page.click("#kc-login"),
         page.waitForURL((url) => !url.pathname.includes("/auth/realms/"), {
@@ -63,19 +56,17 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
         }),
       ]);
 
-      // Give the portal a moment to finish cookie/token setup
+      // Settles cookie/token setup before the caller acts on the new session.
       await page.waitForLoadState("networkidle").catch(() => {});
 
-      // Login succeeded — we navigated away from Keycloak.
-      // No post-navigation captcha check: the captcha is a Keycloak login-page
-      // feature only. Checking for [id*="captcha"] on the post-login page
-      // produces false positives (elements unrelated to actual captchas).
+      // No post-navigation captcha check: captcha is a Keycloak login-page
+      // feature only — [id*="captcha"] also matches unrelated elements on the
+      // post-login page, producing false positives.
       return;
     } catch (err) {
       if (!shouldRetryLogin(err)) {
         throw err;
       }
-      // Retry on transient errors (form not ready, timeout, etc.)
       retries--;
       if (retries === 0) {
         throw new LoginError(

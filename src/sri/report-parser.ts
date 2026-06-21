@@ -1,18 +1,17 @@
 import type { DocumentRecord } from "../types.ts";
 
-// SRI recibidos TXT report format (12 tab-separated columns):
-//   0  RUC_EMISOR
-//   1  RAZON_SOCIAL_EMISOR
-//   2  TIPO_COMPROBANTE
-//   3  SERIE_COMPROBANTE
-//   4  CLAVE_ACCESO (49 digits)
-//   5  FECHA_AUTORIZACION
-//   6  FECHA_EMISION
-//   7  IDENTIFICACION_RECEPTOR
-//   8  VALOR_SIN_IMPUESTOS
-//   9  IVA
-//  10  IMPORTE_TOTAL
-//  11  NUMERO_DOCUMENTO_MODIFICADO (often empty)
+const COL_RUC_EMISOR = 0;
+const COL_RAZON_SOCIAL_EMISOR = 1;
+const COL_TIPO_COMPROBANTE = 2;
+const COL_SERIE_COMPROBANTE = 3;
+const COL_CLAVE_ACCESO = 4;
+const COL_FECHA_AUTORIZACION = 5;
+const COL_FECHA_EMISION = 6;
+const COL_IDENTIFICACION_RECEPTOR = 7;
+const COL_VALOR_SIN_IMPUESTOS = 8;
+const COL_IVA = 9;
+const COL_IMPORTE_TOTAL = 10;
+const COL_NUMERO_DOCUMENTO_MODIFICADO = 11;
 const COLUMN_COUNT = 12;
 const CLAVE_ACCESO_RE = /^\d{49}$/;
 
@@ -30,22 +29,23 @@ export function parseReport(txt: string): DocumentRecord[] {
     const cols = lines[i]!.split("\t");
     if (cols.length < COLUMN_COUNT) continue;
 
-    const claveAcceso = cols[4]?.trim() ?? "";
+    const claveAcceso = cols[COL_CLAVE_ACCESO]?.trim() ?? "";
     if (!CLAVE_ACCESO_RE.test(claveAcceso)) continue;
 
     records.push({
-      rucEmisor: cols[0]?.trim() ?? "",
-      razonSocialEmisor: cols[1]?.trim() ?? "",
-      comprobante: cols[2]?.trim() ?? "",
-      serie: cols[3]?.trim() ?? "",
+      rucEmisor: cols[COL_RUC_EMISOR]?.trim() ?? "",
+      razonSocialEmisor: cols[COL_RAZON_SOCIAL_EMISOR]?.trim() ?? "",
+      comprobante: cols[COL_TIPO_COMPROBANTE]?.trim() ?? "",
+      serie: cols[COL_SERIE_COMPROBANTE]?.trim() ?? "",
       claveAcceso,
-      fechaAutorizacion: cols[5]?.trim() ?? "",
-      fechaEmision: cols[6]?.trim() ?? "",
-      identificacionReceptor: cols[7]?.trim() ?? "",
-      valorSinImpuestos: parseDecimal(cols[8]),
-      iva: parseDecimal(cols[9]),
-      importeTotal: parseDecimal(cols[10]),
-      numeroDocumentoModificado: cols[11]?.trim() ?? "",
+      fechaAutorizacion: cols[COL_FECHA_AUTORIZACION]?.trim() ?? "",
+      fechaEmision: cols[COL_FECHA_EMISION]?.trim() ?? "",
+      identificacionReceptor: cols[COL_IDENTIFICACION_RECEPTOR]?.trim() ?? "",
+      valorSinImpuestos: parseDecimal(cols[COL_VALOR_SIN_IMPUESTOS]),
+      iva: parseDecimal(cols[COL_IVA]),
+      importeTotal: parseDecimal(cols[COL_IMPORTE_TOTAL]),
+      numeroDocumentoModificado:
+        cols[COL_NUMERO_DOCUMENTO_MODIFICADO]?.trim() ?? "",
     });
   }
 

@@ -181,10 +181,10 @@ export async function listReceivedDocuments(
   try {
     return await withDeadline(
       (async () => {
-        // Use Firefox: Playwright's Firefox does not expose navigator.webdriver
-        // and leaves far fewer automation fingerprints than Chromium. The SRI
-        // recibidos page uses invisible captcha that detects Chromium-controlled
-        // automation (CDP runtime, webdriver flag, missing chrome.cdc properties).
+        // Firefox is used deliberately: it doesn't expose navigator.webdriver
+        // and leaves far fewer automation fingerprints than Chromium, which
+        // recibidos' invisible captcha detects (CDP runtime, webdriver flag,
+        // missing chrome.cdc properties).
         browser = await firefox.launch({ headless, slowMo: headless ? 0 : 75 });
         const context = await browser.newContext({
           locale: "es-EC",
@@ -218,9 +218,8 @@ export async function listReceivedDocuments(
         });
 
         if (!isOnRecibidosPage(page.url())) {
-          // If login did not already land on recibidos, navigate there with retry.
-          // The SRI may redirect to OAuth if the session cookie isn't fully set
-          // yet — retry up to 3 times.
+          // The SRI may redirect to OAuth if the session cookie isn't fully
+          // set yet, so navigation to recibidos is retried.
           let navigated = false;
           for (let attempt = 0; attempt < 3; attempt++) {
             await page.goto(SRI_RECIBIDOS_URL, {
@@ -232,7 +231,6 @@ export async function listReceivedDocuments(
               navigated = true;
               break;
             }
-            // Got bounced somewhere else — wait and retry.
             await page.waitForTimeout(1500);
           }
           if (!navigated) {

@@ -6,6 +6,7 @@ const SEARCH_FIELD_SETTLE_MS = 300;
 const SEARCH_SUBMIT_SETTLE_MS = 1200;
 const SEARCH_RETRY_DELAY_MS = 1500;
 const SEARCH_SUBMIT_ATTEMPTS = 2;
+const ALL_DAYS_OPTION_VALUE = "0";
 
 export type SearchOutcome = "ready" | "no_results";
 
@@ -45,24 +46,19 @@ export async function searchByPeriod(
   page: Page,
   period: SearchPeriod,
 ): Promise<SearchOutcome> {
-  // The SRI recibidos portal uses 3 separate <select> dropdowns for the date
-  // filter (not date-range text inputs): day (0=Todos..31), month (1..12),
-  // year (5 most recent years). IDs contain colons (frmPrincipal:dia) so we
-  // use attribute-based selectors with resilient fallbacks.
-
-  // Year select
+  // recibidos date filter is 3 separate <select> dropdowns (day/month/year),
+  // not a date-range input; their IDs contain colons (frmPrincipal:dia), so
+  // attribute selectors with fallbacks are used instead of plain CSS ids.
   const yearSelect = page
     .locator(
       'select[name="frmPrincipal:ano"], select[id="frmPrincipal:ano"], select[id*="ano"], select[name*="ano"]',
     )
     .first();
-  // Month select
   const monthSelect = page
     .locator(
       'select[name="frmPrincipal:mes"], select[id="frmPrincipal:mes"], select[id*="mes"], select[name*="mes"]',
     )
     .first();
-  // Day select
   const daySelect = page
     .locator(
       'select[name="frmPrincipal:dia"], select[id="frmPrincipal:dia"], select[id*="dia"], select[name*="dia"]',
@@ -85,18 +81,16 @@ export async function searchByPeriod(
     );
   }
 
-  // Select year, month, day. Day "0" = "Todos" (all days) when day is absent.
   await yearSelect.selectOption(String(period.year));
   await page.waitForTimeout(SEARCH_FIELD_SETTLE_MS);
   await monthSelect.selectOption(String(period.month));
   await page.waitForTimeout(SEARCH_FIELD_SETTLE_MS);
   await daySelect.selectOption(
-    period.day !== undefined ? String(period.day) : "0",
+    period.day !== undefined ? String(period.day) : ALL_DAYS_OPTION_VALUE,
   );
 
   await page.waitForTimeout(SEARCH_SUBMIT_SETTLE_MS);
 
-  // Click the search/consultar button
   const consultarBtn = page
     .locator(
       'input[id*="btnConsultar"], button[id*="btnConsultar"], input[value*="Consultar"], button:not([type="reset"])',
@@ -109,8 +103,6 @@ export async function searchByPeriod(
   }
   for (let attempt = 1; attempt <= SEARCH_SUBMIT_ATTEMPTS; attempt++) {
     await clickLikeUser(page, consultarBtn);
-
-    // Wait for results to load
     await waitForSearchResponse(page);
 
     const pageText = await page
