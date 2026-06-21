@@ -6,4 +6,3 @@ playwright/.cache/
 playwright-report/
 test-results/
 bun.lock
-src/sri/reportParser.test.ts
