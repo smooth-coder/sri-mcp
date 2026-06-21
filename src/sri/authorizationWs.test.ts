@@ -1,6 +1,7 @@
 import { describe, test, expect, afterEach } from "bun:test";
 import { fetchDocumentXml, type FetchImpl } from "./authorizationWs.ts";
 import { WebServiceError } from "../errors.ts";
+import { SRI_ACTION_TIMEOUT_MS } from "./constants.ts";
 
 const DEFAULT_ENDPOINT =
   "https://cel.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline";
@@ -91,6 +92,7 @@ describe("fetchDocumentXml", () => {
       expect(call.init.method).toBe("POST");
       const headers = (call.init.headers ?? {}) as Record<string, string>;
       expect(headers["Content-Type"]).toBe("text/xml");
+      expect(call.init.signal).toBeInstanceOf(AbortSignal);
       expect(typeof call.init.body).toBe("string");
       const body = call.init.body as string;
       expect(body).toContain("http://ec.gob.sri.ws.autorizacion");
@@ -99,6 +101,7 @@ describe("fetchDocumentXml", () => {
         `<claveAccesoComprobante>${CLAVE}</claveAccesoComprobante>`,
       );
     });
+
   });
 
   describe("comprobante unescaping", () => {
@@ -182,6 +185,23 @@ describe("fetchDocumentXml", () => {
       expect(wsErr.mensajes.length).toBeGreaterThan(0);
       expect(wsErr.mensajes.some((m) => m.includes("connection refused"))).toBe(
         true,
+      );
+    });
+
+    test("normalizes timeout aborts into a transport timeout message", async () => {
+      const timeoutFetch: FetchImpl = async (_input, init) => {
+        const signal = init?.signal;
+        expect(signal).toBeInstanceOf(AbortSignal);
+        throw Object.assign(new Error("operation timed out"), { name: "TimeoutError" });
+      };
+      const err = await rejectionError(
+        fetchDocumentXml(CLAVE, undefined, timeoutFetch),
+      );
+      expect(err).toBeInstanceOf(WebServiceError);
+      const wsErr = err as WebServiceError;
+      expect(wsErr.estado).toBe("TRANSPORT_ERROR");
+      expect(wsErr.mensajes).toContain(
+        `SOAP request timed out after ${SRI_ACTION_TIMEOUT_MS}ms`,
       );
     });
   });

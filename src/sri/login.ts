@@ -1,6 +1,7 @@
 import type { Page } from "playwright";
 import type { SriCredentials } from "../types.ts";
 import { CaptchaDetectedError, LoginError } from "../errors.ts";
+import { SRI_ACTION_TIMEOUT_MS } from "./constants.ts";
 
 const SRI_LOGIN_URL =
   "https://srienlinea.sri.gob.ec/tuportal-internet/accederAplicacion.jspa" +
@@ -12,15 +13,16 @@ const SRI_LOGIN_URL =
 // sri-en-linea app instead, which is NOT valid for recibidos — that's why
 // navigating to comprobantesRecibidos.jsf bounced back to login.
 
-const MAX_TIMEOUT = 30000;
-
 export async function login(page: Page, creds: SriCredentials): Promise<void> {
   // Load the login page with retry (the SRI portal can be flaky).
   let pageLoadRetries = 4;
   let loaded = false;
   while (pageLoadRetries > 0 && !loaded) {
     try {
-      await page.goto(SRI_LOGIN_URL, { waitUntil: "networkidle", timeout: MAX_TIMEOUT });
+      await page.goto(SRI_LOGIN_URL, {
+        waitUntil: "networkidle",
+        timeout: SRI_ACTION_TIMEOUT_MS,
+      });
       loaded = true;
     } catch {
       pageLoadRetries--;
@@ -36,7 +38,10 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
   while (retries > 0) {
     try {
       // Wait for the Keycloak form to render
-      await page.waitForSelector("#kc-form-login", { state: "visible", timeout: 5000 });
+      await page.waitForSelector("#kc-form-login", {
+        state: "visible",
+        timeout: 5000,
+      });
 
       // Check for captcha before filling
       const captcha = await page.$('[id*="captcha"], img[src*="captcha"], .captcha, #captchaImg');
@@ -51,7 +56,7 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
         page.click("#kc-login"),
         page.waitForURL(
           (url) => !url.pathname.includes("/auth/realms/"),
-          { timeout: MAX_TIMEOUT },
+          { timeout: SRI_ACTION_TIMEOUT_MS },
         ),
       ]);
 
@@ -64,7 +69,7 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
       // produces false positives (elements unrelated to actual captchas).
       return;
     } catch (err) {
-      if (err instanceof CaptchaDetectedError || err instanceof LoginError) {
+      if (!shouldRetryLogin(err)) {
         throw err;
       }
       // Retry on transient errors (form not ready, timeout, etc.)
@@ -74,7 +79,13 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
           `No se pudo completar el login después de varios intentos: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
-      await page.reload({ waitUntil: "networkidle", timeout: MAX_TIMEOUT }).catch(() => {});
+      await page
+        .reload({ waitUntil: "networkidle", timeout: SRI_ACTION_TIMEOUT_MS })
+        .catch(() => {});
     }
   }
+}
+
+export function shouldRetryLogin(err: unknown): boolean {
+  return !(err instanceof CaptchaDetectedError || err instanceof LoginError);
 }
