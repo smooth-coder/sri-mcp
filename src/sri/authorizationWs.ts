@@ -1,6 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import type { GetXmlResult } from "../types.ts";
-import { WebServiceError } from "../errors.ts";
+import { ValidationError, WebServiceError } from "../errors.ts";
+import { SRI_ACTION_TIMEOUT_MS } from "./constants.ts";
 
 export const DEFAULT_ENDPOINT =
   "https://cel.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline";
@@ -11,8 +12,49 @@ export type FetchImpl = (
 ) => Promise<Response>;
 
 const AUTORIZADO = "AUTORIZADO";
+const CLAVE_ACCESO_REGEX = /^\d{49}$/;
+
+function assertClaveAcceso(claveAcceso: string): void {
+  if (!CLAVE_ACCESO_REGEX.test(claveAcceso)) {
+    throw new ValidationError("claveAcceso must be 49 digits");
+  }
+}
+
+function decodeXmlEntities(value: string): string {
+  return value.replace(/&(?:lt|gt|amp|quot|apos);|&#(?:\d+|x[0-9a-fA-F]+);/g, (entity) => {
+    switch (entity) {
+      case "&lt;":
+        return "<";
+      case "&gt;":
+        return ">";
+      case "&amp;":
+        return "&";
+      case "&quot;":
+        return '"';
+      case "&apos;":
+        return "'";
+      default:
+        if (entity.startsWith("&#x")) {
+          return String.fromCodePoint(Number.parseInt(entity.slice(3, -1), 16));
+        }
+        return String.fromCodePoint(Number.parseInt(entity.slice(2, -1), 10));
+    }
+  });
+}
+
+function normalizeComprobanteXml(comprobante: string): string {
+  return comprobante.includes("&") ? decodeXmlEntities(comprobante) : comprobante;
+}
+
+function getTransportErrorMessage(err: unknown): string {
+  if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
+    return `SOAP request timed out after ${SRI_ACTION_TIMEOUT_MS}ms`;
+  }
+  return err instanceof Error ? err.message : String(err);
+}
 
 function buildEnvelope(claveAcceso: string): string {
+  assertClaveAcceso(claveAcceso);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ec="http://ec.gob.sri.ws.autorizacion">',
@@ -92,6 +134,7 @@ export async function fetchDocumentXml(
     method: "POST",
     headers: { "Content-Type": "text/xml", SOAPAction: '""' },
     body: buildEnvelope(claveAcceso),
+    signal: AbortSignal.timeout(SRI_ACTION_TIMEOUT_MS),
   };
 
   let body: string;
@@ -105,14 +148,12 @@ export async function fetchDocumentXml(
     body = await response.text();
   } catch (err) {
     if (err instanceof WebServiceError) throw err;
-    throw new WebServiceError("TRANSPORT_ERROR", [
-      err instanceof Error ? err.message : String(err),
-    ]);
+    throw new WebServiceError("TRANSPORT_ERROR", [getTransportErrorMessage(err)]);
   }
 
   const parsed = new XMLParser({
     removeNSPrefix: true,
-    processEntities: true,
+    processEntities: false,
   }).parse(body);
 
   const autorizaciones = findAutorizaciones(parsed);
@@ -128,7 +169,7 @@ export async function fetchDocumentXml(
   );
   if (autorizado) {
     return {
-      xml: autorizado.comprobante as string,
+      xml: normalizeComprobanteXml(autorizado.comprobante as string),
       filename: `${claveAcceso}.xml`,
     };
   }
