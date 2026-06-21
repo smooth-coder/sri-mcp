@@ -1,7 +1,7 @@
 import { describe, test, expect, mock } from "bun:test";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { createServer } from "./mcpServer.ts";
+import { createServer } from "./server.ts";
 import type { SriCredentials } from "./types.ts";
 
 const MOCK_CREDS: SriCredentials = { user: "u", password: "p" };

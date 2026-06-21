@@ -1,5 +1,5 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { createServer } from "./mcpServer.ts";
+import { createServer } from "./server.ts";
 import { loadSriCredentials } from "./config.ts";
 
 async function main(): Promise<void> {
