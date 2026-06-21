@@ -5,7 +5,7 @@ import {
   PortalError,
   ValidationError,
   WebServiceError,
-} from "./errors.ts";
+} from "../errors.ts";
 
 type ToolErrorResultOptions = {
   fallbackPrefix?: string;
