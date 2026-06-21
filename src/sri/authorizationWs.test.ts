@@ -1,6 +1,6 @@
 import { describe, test, expect, afterEach } from "bun:test";
 import { fetchDocumentXml, type FetchImpl } from "./authorizationWs.ts";
-import { ValidationError, WebServiceError } from "../errors.ts";
+import { WebServiceError } from "../errors.ts";
 import { SRI_ACTION_TIMEOUT_MS } from "./constants.ts";
 
 const DEFAULT_ENDPOINT =
@@ -102,17 +102,6 @@ describe("fetchDocumentXml", () => {
       );
     });
 
-    test("rejects invalid claveAcceso before calling fetch", async () => {
-      const fetchImpl = makeFetch(
-        soapResponse(autorizacionXml("AUTORIZADO", ESCAPED_COMPROBANTE)),
-      );
-      const err = await rejectionError(
-        fetchDocumentXml("not-a-49-digit-clave", undefined, fetchImpl),
-      );
-      expect(err).toBeInstanceOf(ValidationError);
-      expect((err as ValidationError).message).toBe("claveAcceso must be 49 digits");
-      expect(fetchImpl.calls).toHaveLength(0);
-    });
   });
 
   describe("comprobante unescaping", () => {

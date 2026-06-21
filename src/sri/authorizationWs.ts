@@ -1,6 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import type { GetXmlResult } from "../types.ts";
-import { ValidationError, WebServiceError } from "../errors.ts";
+import { WebServiceError } from "../errors.ts";
 import { SRI_ACTION_TIMEOUT_MS } from "./constants.ts";
 
 export const DEFAULT_ENDPOINT =
@@ -12,13 +12,6 @@ export type FetchImpl = (
 ) => Promise<Response>;
 
 const AUTORIZADO = "AUTORIZADO";
-const CLAVE_ACCESO_REGEX = /^\d{49}$/;
-
-function assertClaveAcceso(claveAcceso: string): void {
-  if (!CLAVE_ACCESO_REGEX.test(claveAcceso)) {
-    throw new ValidationError("claveAcceso must be 49 digits");
-  }
-}
 
 function decodeXmlEntities(value: string): string {
   return value.replace(/&(?:lt|gt|amp|quot|apos);|&#(?:\d+|x[0-9a-fA-F]+);/g, (entity) => {
@@ -54,7 +47,6 @@ function getTransportErrorMessage(err: unknown): string {
 }
 
 function buildEnvelope(claveAcceso: string): string {
-  assertClaveAcceso(claveAcceso);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ec="http://ec.gob.sri.ws.autorizacion">',
