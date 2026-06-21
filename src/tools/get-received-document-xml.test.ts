@@ -2,8 +2,8 @@ import { describe, test, expect } from "bun:test";
 import {
   getReceivedDocumentXml,
   getReceivedDocumentXmlSchema,
-} from "./getReceivedDocumentXml.ts";
-import type { FetchImpl } from "../sri/authorizationWs.ts";
+} from "./get-received-document-xml.ts";
+import type { FetchImpl } from "../sri/authorization-ws.ts";
 import { WebServiceError } from "../errors.ts";
 
 const CLAVE = "1".repeat(49);

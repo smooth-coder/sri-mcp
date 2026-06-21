@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import { expandPeriod } from "./dateRange.ts";
+import { expandPeriod } from "./date-range.ts";
 import { ValidationError } from "../errors.ts";
 
 describe("expandPeriod", () => {

@@ -1,5 +1,5 @@
 import { describe, test, expect, afterEach } from "bun:test";
-import { fetchDocumentXml, type FetchImpl } from "./authorizationWs.ts";
+import { fetchDocumentXml, type FetchImpl } from "./authorization-ws.ts";
 import { WebServiceError } from "../errors.ts";
 import { SRI_ACTION_TIMEOUT_MS } from "./constants.ts";
 

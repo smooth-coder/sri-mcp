@@ -2,13 +2,13 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   getReceivedDocumentXml,
   getReceivedDocumentXmlSchema,
-} from "./tools/getReceivedDocumentXml.ts";
+} from "./tools/get-received-document-xml.ts";
 import {
   listReceivedDocuments,
   listReceivedDocumentsSchema,
-} from "./tools/listReceivedDocuments.ts";
+} from "./tools/list-received-documents.ts";
 import type { SriCredentials } from "./types.ts";
-import { toToolErrorResult } from "./toolErrorResult.ts";
+import { toToolErrorResult } from "./tool-error-result.ts";
 
 export function createServer(creds?: SriCredentials | undefined): McpServer {
   const server = new McpServer({

@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import { parseReport } from "./reportParser.ts";
+import { parseReport } from "./report-parser.ts";
 import type { DocumentRecord } from "../types.ts";
 
 const CLAVE_A = "1".repeat(49);

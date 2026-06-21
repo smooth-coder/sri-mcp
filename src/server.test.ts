@@ -8,7 +8,7 @@ const MOCK_CREDS: SriCredentials = { user: "u", password: "p" };
 
 let listReceivedDocumentsCalled = false;
 
-mock.module("./tools/listReceivedDocuments.ts", () => ({
+mock.module("./tools/list-received-documents.ts", () => ({
   listReceivedDocuments: () => {
     listReceivedDocumentsCalled = true;
     throw new Error(
@@ -80,7 +80,7 @@ describe("createServer", () => {
     expectBothToolsRegistered(createServer(undefined));
   });
 
-  test("returns an isError result and does not call listReceivedDocuments when credentials are undefined", async () => {
+  test("returns an isError result and does not call list-received-documents when credentials are undefined", async () => {
     listReceivedDocumentsCalled = false;
 
     const server = createServer(undefined);
