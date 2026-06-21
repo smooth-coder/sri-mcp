@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { fetchDocumentXml, type FetchImpl } from "../sri/authorizationWs.ts";
-import { toToolErrorResult } from "../toolErrorResult.ts";
+import { fetchDocumentXml, type FetchImpl } from "../sri/authorization-ws.ts";
+import { toToolErrorResult } from "../tool-error-result.ts";
 
 export const getReceivedDocumentXmlSchema = z.object({
   claveAcceso: z.string().regex(/^\d{49}$/, "claveAcceso must be 49 digits"),

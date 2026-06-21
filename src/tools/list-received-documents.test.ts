@@ -4,7 +4,7 @@ import {
   getSriYearOptions,
   isOnRecibidosPage,
   SRI_MONTH_OPTIONS,
-} from "./listReceivedDocuments.ts";
+} from "./list-received-documents.ts";
 
 describe("isOnRecibidosPage", () => {
   test("returns true for the recibidos page URL", () => {

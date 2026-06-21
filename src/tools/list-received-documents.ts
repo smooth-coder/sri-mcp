@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { firefox, type Browser, type Page } from "playwright";
 import { loadSriHeadless } from "../config.ts";
-import { expandPeriod } from "../sri/dateRange.ts";
+import { expandPeriod } from "../sri/date-range.ts";
 import { login } from "../sri/login.ts";
 import { searchByPeriod, type SearchOutcome } from "../sri/search.ts";
 import { downloadReport } from "../sri/report.ts";
-import { parseReport } from "../sri/reportParser.ts";
+import { parseReport } from "../sri/report-parser.ts";
 import { PortalError } from "../errors.ts";
 import type { DocumentRecord, SearchPeriod, SriCredentials } from "../types.ts";
 import {
