@@ -22,9 +22,9 @@ export async function downloadReport(page: Page): Promise<string> {
   const linkSelector = '[id="frmPrincipal:lnkTxtlistado"]';
   const link = page.locator(linkSelector).first();
 
-  if (await link.count() === 0) {
+  if ((await link.count()) === 0) {
     throw new PortalError(
-      'TXT report link (frmPrincipal:lnkTxtlistado) not found on recibidos results page',
+      "TXT report link (frmPrincipal:lnkTxtlistado) not found on recibidos results page",
     );
   }
 

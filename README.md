@@ -9,12 +9,12 @@ An MCP (Model Context Protocol) server for retrieving Ecuadorian SRI received do
 
 ## Environment variables
 
-| Variable          | Required | Used by                     | Description                                                                                               |
-| ----------------- | -------- | --------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `SRI_USER`        | yes\*    | `list_received_documents`   | SRI portal user (cédula, RUC, or pasaporte). Required only to use `list_received_documents`.             |
-| `SRI_PASSWORD`    | yes\*    | `list_received_documents`   | SRI portal password. Required only to use `list_received_documents`.                                     |
+| Variable          | Required | Used by                     | Description                                                                                                                                                       |
+| ----------------- | -------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SRI_USER`        | yes\*    | `list_received_documents`   | SRI portal user (cédula, RUC, or pasaporte). Required only to use `list_received_documents`.                                                                      |
+| `SRI_PASSWORD`    | yes\*    | `list_received_documents`   | SRI portal password. Required only to use `list_received_documents`.                                                                                              |
 | `SRI_HEADLESS`    | no       | `list_received_documents`   | Set to `false` if you want to see the Playwright Firefox browser. Defaults to `true` (headless). Only `true` / `false` are supported; any other value is invalid. |
-| `SRI_WS_ENDPOINT` | no       | `get_received_document_xml` | Overrides the SOAP endpoint for `get_received_document_xml` (defaults to the SRI production URL).        |
+| `SRI_WS_ENDPOINT` | no       | `get_received_document_xml` | Overrides the SOAP endpoint for `get_received_document_xml` (defaults to the SRI production URL).                                                                 |
 
 \* Required only for `list_received_documents`. The server starts without them
 and `get_received_document_xml` works regardless. If `list_received_documents`
@@ -43,10 +43,10 @@ This server speaks MCP over stdio — point your MCP client at it via `bun run s
 
 Config file location:
 
-| OS      | Path                                                         |
-| ------- | ------------------------------------------------------------ |
+| OS      | Path                                                              |
+| ------- | ----------------------------------------------------------------- |
 | macOS   | `~/Library/Application Support/Claude/claude_desktop_config.json` |
-| Windows | `%APPDATA%\Claude\claude_desktop_config.json`                |
+| Windows | `%APPDATA%\Claude\claude_desktop_config.json`                     |
 
 Merge this into the `mcpServers` object in that file:
 
@@ -73,15 +73,15 @@ Config file: `.cursor/mcp.json` (project-scoped) or `~/.cursor/mcp.json` (global
 ```json
 {
   "mcpServers": {
-      "mcp-sri": {
-        "type": "stdio",
-        "command": "bun",
-        "args": ["run", "/absolute/path/to/mcp-sri/src/index.ts"],
-        "env": {
-          "SRI_USER": "your-cedula-or-ruc",
-          "SRI_PASSWORD": "your-password"
-        }
+    "mcp-sri": {
+      "type": "stdio",
+      "command": "bun",
+      "args": ["run", "/absolute/path/to/mcp-sri/src/index.ts"],
+      "env": {
+        "SRI_USER": "your-cedula-or-ruc",
+        "SRI_PASSWORD": "your-password"
       }
+    }
   }
 }
 ```
@@ -120,6 +120,20 @@ npx @modelcontextprotocol/inspector bun run src/index.ts
 bun run typecheck
 ```
 
+## Lint
+
+```bash
+bun run lint
+```
+
+## Format
+
+```bash
+bun run format:check
+# or fix everything:
+bun run format
+```
+
 ## Test
 
 ```bash
@@ -134,11 +148,11 @@ Lists received documents from the SRI portal for a given RUC and date range.
 
 **Inputs**
 
-| Field     | Type   | Required | Notes                                            |
-| --------- | ------ | -------- | ------------------------------------------------ |
-| `year`    | string | yes      | One of the 5 years exposed by the SRI portal, newest first (dynamic at server start). Example today: `"2026"`, `"2025"`, `"2024"`, `"2023"`, `"2022"`. |
-| `month`    | string   | no       | Spanish month name with capitalized first letter: `"Enero"` .. `"Diciembre"`. Omit to query all 12 months. |
-| `day`      | number   | no       | Integer, 1-31. With `month`, scopes within that month; without `month`, scopes that day-of-month across all 12 months (e.g. `{ year: "2026", day: 15 }` queries the 15th of every month in 2026) |
+| Field   | Type   | Required | Notes                                                                                                                                                                                            |
+| ------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `year`  | string | yes      | One of the 5 years exposed by the SRI portal, newest first (dynamic at server start). Example today: `"2026"`, `"2025"`, `"2024"`, `"2023"`, `"2022"`.                                           |
+| `month` | string | no       | Spanish month name with capitalized first letter: `"Enero"` .. `"Diciembre"`. Omit to query all 12 months.                                                                                       |
+| `day`   | number | no       | Integer, 1-31. With `month`, scopes within that month; without `month`, scopes that day-of-month across all 12 months (e.g. `{ year: "2026", day: 15 }` queries the 15th of every month in 2026) |
 
 **What it does**
 
@@ -158,9 +172,9 @@ Retrieves the authorized XML for a single received document.
 
 **Input**
 
-| Field         | Type   | Required | Notes                                  |
-| ------------- | ------ | -------- | -------------------------------------- |
-| `claveAcceso` | string | yes      | 49-digit document access key            |
+| Field         | Type   | Required | Notes                        |
+| ------------- | ------ | -------- | ---------------------------- |
+| `claveAcceso` | string | yes      | 49-digit document access key |
 
 **What it does**
 

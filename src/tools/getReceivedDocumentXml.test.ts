@@ -7,10 +7,15 @@ import type { FetchImpl } from "../sri/authorizationWs.ts";
 import { WebServiceError } from "../errors.ts";
 
 const CLAVE = "1".repeat(49);
-const XML = '<?xml version="1.0"?><factura id="comprobante"><total>12.50</total></factura>';
+const XML =
+  '<?xml version="1.0"?><factura id="comprobante"><total>12.50</total></factura>';
 
 function fetchReturning(body: string): FetchImpl {
-  return async () => new Response(body, { status: 200, headers: { "Content-Type": "text/xml" } });
+  return async () =>
+    new Response(body, {
+      status: 200,
+      headers: { "Content-Type": "text/xml" },
+    });
 }
 
 function fetchThrowing(err: unknown): FetchImpl {
@@ -21,17 +26,23 @@ function fetchThrowing(err: unknown): FetchImpl {
 
 describe("getReceivedDocumentXmlSchema", () => {
   test("accepts a 49-digit claveAcceso", () => {
-    const parsed = getReceivedDocumentXmlSchema.safeParse({ claveAcceso: CLAVE });
+    const parsed = getReceivedDocumentXmlSchema.safeParse({
+      claveAcceso: CLAVE,
+    });
     expect(parsed.success).toBe(true);
   });
 
   test("rejects a non-49-digit claveAcceso", () => {
-    const parsed = getReceivedDocumentXmlSchema.safeParse({ claveAcceso: "123" });
+    const parsed = getReceivedDocumentXmlSchema.safeParse({
+      claveAcceso: "123",
+    });
     expect(parsed.success).toBe(false);
   });
 });
 
-function textOf(result: { content: ReadonlyArray<{ type: string; text?: string }> }): string {
+function textOf(result: {
+  content: ReadonlyArray<{ type: string; text?: string }>;
+}): string {
   return result.content[0]?.text ?? "";
 }
 
@@ -61,13 +72,20 @@ describe("getReceivedDocumentXml handler", () => {
 
     expect(result.isError).toBeUndefined();
     expect(textOf(result)).toBe(XML);
-    expect(result.structuredContent).toEqual({ xml: XML, filename: `${CLAVE}.xml` });
+    expect(result.structuredContent).toEqual({
+      xml: XML,
+      filename: `${CLAVE}.xml`,
+    });
   });
 
   test("maps WebServiceError to an MCP error result with estado + mensajes", async () => {
     const result = await getReceivedDocumentXml(
       { claveAcceso: CLAVE },
-      fetchThrowing(new WebServiceError("NO AUTORIZADO", ["30: CLAVE ACCESO NO ENCONTRADA"])),
+      fetchThrowing(
+        new WebServiceError("NO AUTORIZADO", [
+          "30: CLAVE ACCESO NO ENCONTRADA",
+        ]),
+      ),
     );
 
     expect(result.isError).toBe(true);
