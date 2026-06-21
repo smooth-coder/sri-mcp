@@ -14,11 +14,9 @@ export function decodeDownloadChunks(chunks: Uint8Array[]): string {
 }
 
 export async function downloadReport(page: Page): Promise<string> {
-  // The SRI recibidos portal exposes a TXT report via a JSF link with
-  // id="frmPrincipal:lnkTxtlistado". JSF links submit a form via onclick
-  // (mojarra.jsfcljs), producing a file download — they don't have a usable
-  // href. We click the link and capture the Playwright download event, then
-  // read the content from the download stream (no file persistence).
+  // The TXT report link submits via onclick (mojarra.jsfcljs) instead of a
+  // usable href, so the download is captured via Playwright's download event
+  // rather than navigation.
   const linkSelector = '[id="frmPrincipal:lnkTxtlistado"]';
   const link = page.locator(linkSelector).first();
 
@@ -34,7 +32,6 @@ export async function downloadReport(page: Page): Promise<string> {
       link.click(),
     ]);
 
-    // Read the downloaded content via stream (no file persistence)
     const stream = await download.createReadStream();
     if (!stream) {
       throw new Error("Download stream is null");
