@@ -22,6 +22,8 @@ bun run playwright:install
 
 ```bash
 bun run typecheck   # tsc --noEmit
+bun run lint        # eslint
+bun run format:check
 bun test            # bun test runner
 bun run dev         # bun run src/index.ts (MCP stdio server)
 ```
