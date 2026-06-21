@@ -96,9 +96,15 @@ async function searchAndDownloadReport(page: Page, period: SearchPeriod): Promis
 }
 
 export const listReceivedDocumentsSchema = z.object({
-  year: z.enum(sriYearOptions),
-  month: z.enum(SRI_MONTH_OPTIONS).optional(),
-  day: z.number().int().min(1).max(31).optional(),
+  year: z.enum(sriYearOptions).describe(
+    `One of the 5 years currently exposed by the SRI portal, newest first (${sriYearOptions.join(", ")}). This list is generated when the server starts.`,
+  ),
+  month: z.enum(SRI_MONTH_OPTIONS).optional().describe(
+    "Spanish month name with capitalized first letter (Enero..Diciembre). Omit to query all 12 months of the selected year.",
+  ),
+  day: z.number().int().min(1).max(31).optional().describe(
+    "Day of month (1-31). Omit to query the whole month; when month is also omitted, this day-of-month is queried across all 12 months of the selected year.",
+  ),
 });
 
 export type ListReceivedDocumentsInput = z.infer<
