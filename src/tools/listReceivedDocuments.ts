@@ -32,7 +32,7 @@ export const SRI_MONTH_OPTIONS = [
   "Diciembre",
 ] as const;
 
-export type SriMonthOption = typeof SRI_MONTH_OPTIONS[number];
+export type SriMonthOption = (typeof SRI_MONTH_OPTIONS)[number];
 
 const MONTH_NUMBER_BY_NAME: Record<SriMonthOption, number> = {
   Enero: 1,
@@ -49,7 +49,9 @@ const MONTH_NUMBER_BY_NAME: Record<SriMonthOption, number> = {
   Diciembre: 12,
 };
 
-export function getSriYearOptions(currentYear = new Date().getFullYear()): [string, string, string, string, string] {
+export function getSriYearOptions(
+  currentYear = new Date().getFullYear(),
+): [string, string, string, string, string] {
   return [
     String(currentYear),
     String(currentYear - 1),
@@ -77,14 +79,22 @@ export function isOnRecibidosPage(url: string): boolean {
 }
 
 function isMissingReportLinkError(err: unknown): boolean {
-  return err instanceof PortalError && err.message.includes("frmPrincipal:lnkTxtlistado");
+  return (
+    err instanceof PortalError &&
+    err.message.includes("frmPrincipal:lnkTxtlistado")
+  );
 }
 
-async function searchAndDownloadReport(page: Page, period: SearchPeriod): Promise<string> {
+async function searchAndDownloadReport(
+  page: Page,
+  period: SearchPeriod,
+): Promise<string> {
   for (let attempt = 1; attempt <= MAX_SEARCH_ATTEMPTS; attempt++) {
     const outcome: SearchOutcome = await searchByPeriod(page, period);
     if (outcome === "no_results") {
-      throw new PortalError("Search returned no results for the selected period");
+      throw new PortalError(
+        "Search returned no results for the selected period",
+      );
     }
     try {
       return await downloadReport(page);
@@ -99,7 +109,10 @@ async function searchAndDownloadReport(page: Page, period: SearchPeriod): Promis
   throw new Error("Unreachable search retry state");
 }
 
-async function withDeadline<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+async function withDeadline<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
   const signal = AbortSignal.timeout(timeoutMs);
 
   return await new Promise<T>((resolve, reject) => {
@@ -127,15 +140,26 @@ async function withDeadline<T>(promise: Promise<T>, timeoutMs: number): Promise<
 }
 
 export const listReceivedDocumentsSchema = z.object({
-  year: z.enum(sriYearOptions).describe(
-    `One of the 5 years currently exposed by the SRI portal, newest first (${sriYearOptions.join(", ")}). This list is generated when the server starts.`,
-  ),
-  month: z.enum(SRI_MONTH_OPTIONS).optional().describe(
-    "Spanish month name with capitalized first letter (Enero..Diciembre). Omit to query all 12 months of the selected year.",
-  ),
-  day: z.number().int().min(1).max(31).optional().describe(
-    "Day of month (1-31). Omit to query the whole month; when month is also omitted, this day-of-month is queried across all 12 months of the selected year.",
-  ),
+  year: z
+    .enum(sriYearOptions)
+    .describe(
+      `One of the 5 years currently exposed by the SRI portal, newest first (${sriYearOptions.join(", ")}). This list is generated when the server starts.`,
+    ),
+  month: z
+    .enum(SRI_MONTH_OPTIONS)
+    .optional()
+    .describe(
+      "Spanish month name with capitalized first letter (Enero..Diciembre). Omit to query all 12 months of the selected year.",
+    ),
+  day: z
+    .number()
+    .int()
+    .min(1)
+    .max(31)
+    .optional()
+    .describe(
+      "Day of month (1-31). Omit to query the whole month; when month is also omitted, this day-of-month is queried across all 12 months of the selected year.",
+    ),
 });
 
 export type ListReceivedDocumentsInput = z.infer<
@@ -146,7 +170,11 @@ export async function listReceivedDocuments(
   args: ListReceivedDocumentsInput,
   creds: SriCredentials,
 ): Promise<DocumentRecord[]> {
-  const periods = expandPeriod(Number(args.year), getMonthNumber(args.month), args.day);
+  const periods = expandPeriod(
+    Number(args.year),
+    getMonthNumber(args.month),
+    args.day,
+  );
   const headless = loadSriHeadless();
 
   let browser: Browser | undefined;
@@ -220,7 +248,8 @@ export async function listReceivedDocuments(
           } catch (err) {
             if (
               err instanceof PortalError &&
-              err.message === "Search returned no results for the selected period"
+              err.message ===
+                "Search returned no results for the selected period"
             ) {
               continue;
             }

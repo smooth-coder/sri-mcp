@@ -14,7 +14,9 @@ export function hasCaptchaIncorrectMessage(text: string): boolean {
 }
 
 export function hasNoResultsMessage(text: string): boolean {
-  return text.toLowerCase().includes("no existen datos para los parámetros ingresados");
+  return text
+    .toLowerCase()
+    .includes("no existen datos para los parámetros ingresados");
 }
 
 async function clickLikeUser(page: Page, locator: Locator): Promise<void> {
@@ -39,27 +41,48 @@ async function waitForSearchResponse(page: Page): Promise<void> {
   await page.waitForTimeout(2000);
 }
 
-export async function searchByPeriod(page: Page, period: SearchPeriod): Promise<SearchOutcome> {
+export async function searchByPeriod(
+  page: Page,
+  period: SearchPeriod,
+): Promise<SearchOutcome> {
   // The SRI recibidos portal uses 3 separate <select> dropdowns for the date
   // filter (not date-range text inputs): day (0=Todos..31), month (1..12),
   // year (5 most recent years). IDs contain colons (frmPrincipal:dia) so we
   // use attribute-based selectors with resilient fallbacks.
 
   // Year select
-  const yearSelect = page.locator('select[name="frmPrincipal:ano"], select[id="frmPrincipal:ano"], select[id*="ano"], select[name*="ano"]').first();
+  const yearSelect = page
+    .locator(
+      'select[name="frmPrincipal:ano"], select[id="frmPrincipal:ano"], select[id*="ano"], select[name*="ano"]',
+    )
+    .first();
   // Month select
-  const monthSelect = page.locator('select[name="frmPrincipal:mes"], select[id="frmPrincipal:mes"], select[id*="mes"], select[name*="mes"]').first();
+  const monthSelect = page
+    .locator(
+      'select[name="frmPrincipal:mes"], select[id="frmPrincipal:mes"], select[id*="mes"], select[name*="mes"]',
+    )
+    .first();
   // Day select
-  const daySelect = page.locator('select[name="frmPrincipal:dia"], select[id="frmPrincipal:dia"], select[id*="dia"], select[name*="dia"]').first();
+  const daySelect = page
+    .locator(
+      'select[name="frmPrincipal:dia"], select[id="frmPrincipal:dia"], select[id*="dia"], select[name*="dia"]',
+    )
+    .first();
 
-  if (await yearSelect.count() === 0) {
-    throw new PortalError("Year select (frmPrincipal:ano) not found on recibidos search form");
+  if ((await yearSelect.count()) === 0) {
+    throw new PortalError(
+      "Year select (frmPrincipal:ano) not found on recibidos search form",
+    );
   }
-  if (await monthSelect.count() === 0) {
-    throw new PortalError("Month select (frmPrincipal:mes) not found on recibidos search form");
+  if ((await monthSelect.count()) === 0) {
+    throw new PortalError(
+      "Month select (frmPrincipal:mes) not found on recibidos search form",
+    );
   }
-  if (await daySelect.count() === 0) {
-    throw new PortalError("Day select (frmPrincipal:dia) not found on recibidos search form");
+  if ((await daySelect.count()) === 0) {
+    throw new PortalError(
+      "Day select (frmPrincipal:dia) not found on recibidos search form",
+    );
   }
 
   // Select year, month, day. Day "0" = "Todos" (all days) when day is absent.
@@ -67,14 +90,22 @@ export async function searchByPeriod(page: Page, period: SearchPeriod): Promise<
   await page.waitForTimeout(SEARCH_FIELD_SETTLE_MS);
   await monthSelect.selectOption(String(period.month));
   await page.waitForTimeout(SEARCH_FIELD_SETTLE_MS);
-  await daySelect.selectOption(period.day !== undefined ? String(period.day) : "0");
+  await daySelect.selectOption(
+    period.day !== undefined ? String(period.day) : "0",
+  );
 
   await page.waitForTimeout(SEARCH_SUBMIT_SETTLE_MS);
 
   // Click the search/consultar button
-  const consultarBtn = page.locator('input[id*="btnConsultar"], button[id*="btnConsultar"], input[value*="Consultar"], button:not([type="reset"])').first();
-  if (await consultarBtn.count() === 0) {
-    throw new PortalError("Consultar button not found on recibidos search form");
+  const consultarBtn = page
+    .locator(
+      'input[id*="btnConsultar"], button[id*="btnConsultar"], input[value*="Consultar"], button:not([type="reset"])',
+    )
+    .first();
+  if ((await consultarBtn.count()) === 0) {
+    throw new PortalError(
+      "Consultar button not found on recibidos search form",
+    );
   }
   for (let attempt = 1; attempt <= SEARCH_SUBMIT_ATTEMPTS; attempt++) {
     await clickLikeUser(page, consultarBtn);
@@ -82,7 +113,10 @@ export async function searchByPeriod(page: Page, period: SearchPeriod): Promise<
     // Wait for results to load
     await waitForSearchResponse(page);
 
-    const pageText = await page.locator("body").innerText().catch(() => "");
+    const pageText = await page
+      .locator("body")
+      .innerText()
+      .catch(() => "");
     if (hasCaptchaIncorrectMessage(pageText)) {
       if (attempt === SEARCH_SUBMIT_ATTEMPTS) {
         throw new PortalError("Search failed: captcha incorrecto");

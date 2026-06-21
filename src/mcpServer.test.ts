@@ -21,18 +21,22 @@ mock.module("./tools/listReceivedDocuments.ts", () => ({
 function expectBothToolsRegistered(server: McpServer): void {
   expect(server).toBeInstanceOf(McpServer);
 
-  const tools = (server as unknown as {
-    _registeredTools: Record<string, unknown>;
-  })._registeredTools;
+  const tools = (
+    server as unknown as {
+      _registeredTools: Record<string, unknown>;
+    }
+  )._registeredTools;
 
   expect(tools["list_received_documents"]).toBeDefined();
   expect(tools["get_received_document_xml"]).toBeDefined();
 }
 
 function getRegisteredTools(server: McpServer): Record<string, unknown> {
-  return (server as unknown as {
-    _registeredTools: Record<string, unknown>;
-  })._registeredTools;
+  return (
+    server as unknown as {
+      _registeredTools: Record<string, unknown>;
+    }
+  )._registeredTools;
 }
 
 type ListReceivedDocumentsHandler = (

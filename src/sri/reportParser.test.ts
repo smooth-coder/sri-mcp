@@ -22,15 +22,52 @@ function row(
   total: string,
   docMod: string = "",
 ): string {
-  return [rucEmisor, razonSocial, comprobante, serie, clave, fechaAut, fechaEmi, receptor, valorSin, iva, total, docMod].join("\t");
+  return [
+    rucEmisor,
+    razonSocial,
+    comprobante,
+    serie,
+    clave,
+    fechaAut,
+    fechaEmi,
+    receptor,
+    valorSin,
+    iva,
+    total,
+    docMod,
+  ].join("\t");
 }
 
 describe("parseReport", () => {
   describe("valid TXT", () => {
     const txt = [
       HEADER,
-      row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012-022553870", CLAVE_A, "15/01/2024 04:18:55", "10/01/2024", "1206316661", "100,00", "15,00", "115,00"),
-      row("1790016919001", "CORPORACION FAVORITA C.A.", "Nota de Credito", "003-004", CLAVE_B, "20/02/2024 10:00:00", "18/02/2024", "1206316661001", "200,50", "48,12", "248,62"),
+      row(
+        "1791287541001",
+        "MEGADATOS S.A.",
+        "Factura",
+        "001-012-022553870",
+        CLAVE_A,
+        "15/01/2024 04:18:55",
+        "10/01/2024",
+        "1206316661",
+        "100,00",
+        "15,00",
+        "115,00",
+      ),
+      row(
+        "1790016919001",
+        "CORPORACION FAVORITA C.A.",
+        "Nota de Credito",
+        "003-004",
+        CLAVE_B,
+        "20/02/2024 10:00:00",
+        "18/02/2024",
+        "1206316661001",
+        "200,50",
+        "48,12",
+        "248,62",
+      ),
     ].join("\n");
 
     test("returns one record per data row (header skipped)", () => {
@@ -79,7 +116,19 @@ describe("parseReport", () => {
     test("parses actual SRI recibidos TXT with leading-dot decimals (.72, .23)", () => {
       const txt = [
         HEADER,
-        row("1790710319001", "FARMACIAS Y COMISARIATOS DE MEDICINAS S.A. FARCOMED", "Factura", "003-028-000127344", CLAVE_A, "06/06/2026 21:58:58", "06/06/2026", "1206316661", "24.68", ".72", "25.4"),
+        row(
+          "1790710319001",
+          "FARMACIAS Y COMISARIATOS DE MEDICINAS S.A. FARCOMED",
+          "Factura",
+          "003-028-000127344",
+          CLAVE_A,
+          "06/06/2026 21:58:58",
+          "06/06/2026",
+          "1206316661",
+          "24.68",
+          ".72",
+          "25.4",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result).toHaveLength(1);
@@ -91,7 +140,19 @@ describe("parseReport", () => {
     test("parses zero IVA (0) correctly", () => {
       const txt = [
         HEADER,
-        row("1791984722001", "FARMAENLACE CIA. LTDA.", "Factura", "013-005-000667440", CLAVE_A, "10/06/2026 00:47:41", "09/06/2026", "1206316661", "12.09", "0", "12.09"),
+        row(
+          "1791984722001",
+          "FARMAENLACE CIA. LTDA.",
+          "Factura",
+          "013-005-000667440",
+          CLAVE_A,
+          "10/06/2026 00:47:41",
+          "09/06/2026",
+          "1206316661",
+          "12.09",
+          "0",
+          "12.09",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result[0]?.iva).toBe(0);
@@ -117,7 +178,19 @@ describe("parseReport", () => {
       const txt = [
         HEADER,
         "1791287541001\tMEGADATOS S.A.\tonly-three-columns",
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", CLAVE_A, "15/01/2024", "10/01/2024", "1206316661", "100,00", "15,00", "115,00"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          CLAVE_A,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "100,00",
+          "15,00",
+          "115,00",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result).toHaveLength(1);
@@ -128,9 +201,33 @@ describe("parseReport", () => {
       const txt = [
         HEADER,
         "bad\trow",
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", CLAVE_A, "15/01/2024", "10/01/2024", "1206316661", "100,00", "15,00", "115,00"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          CLAVE_A,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "100,00",
+          "15,00",
+          "115,00",
+        ),
         "another\tbad\trow\twith\tfive\tcols\tonly",
-        row("1790016919001", "CORPORACION FAVORITA C.A.", "Nota de Credito", "003-004", CLAVE_B, "20/02/2024", "18/02/2024", "1206316661", "200,50", "48,12", "248,62"),
+        row(
+          "1790016919001",
+          "CORPORACION FAVORITA C.A.",
+          "Nota de Credito",
+          "003-004",
+          CLAVE_B,
+          "20/02/2024",
+          "18/02/2024",
+          "1206316661",
+          "200,50",
+          "48,12",
+          "248,62",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result).toHaveLength(2);
@@ -140,7 +237,19 @@ describe("parseReport", () => {
       const txt = [
         HEADER,
         "",
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", CLAVE_A, "15/01/2024", "10/01/2024", "1206316661", "100,00", "15,00", "115,00"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          CLAVE_A,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "100,00",
+          "15,00",
+          "115,00",
+        ),
         "   ",
       ].join("\n");
       const result = parseReport(txt);
@@ -152,8 +261,32 @@ describe("parseReport", () => {
     test("a record whose claveAcceso is not 49 digits is skipped", () => {
       const txt = [
         HEADER,
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", "1".repeat(48), "15/01/2024", "10/01/2024", "1206316661", "100,00", "15,00", "115,00"),
-        row("1790016919001", "CORPORACION FAVORITA C.A.", "Nota de Credito", "003-004", CLAVE_B, "20/02/2024", "18/02/2024", "1206316661", "200,50", "48,12", "248,62"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          "1".repeat(48),
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "100,00",
+          "15,00",
+          "115,00",
+        ),
+        row(
+          "1790016919001",
+          "CORPORACION FAVORITA C.A.",
+          "Nota de Credito",
+          "003-004",
+          CLAVE_B,
+          "20/02/2024",
+          "18/02/2024",
+          "1206316661",
+          "200,50",
+          "48,12",
+          "248,62",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result).toHaveLength(1);
@@ -163,7 +296,19 @@ describe("parseReport", () => {
     test("a 50-digit claveAcceso is skipped (must be exactly 49)", () => {
       const txt = [
         HEADER,
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", "1".repeat(50), "15/01/2024", "10/01/2024", "1206316661", "100,00", "15,00", "115,00"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          "1".repeat(50),
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "100,00",
+          "15,00",
+          "115,00",
+        ),
       ].join("\n");
       expect(parseReport(txt)).toEqual([]);
     });
@@ -172,7 +317,19 @@ describe("parseReport", () => {
       const clave = "X".repeat(49);
       const txt = [
         HEADER,
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", clave, "15/01/2024", "10/01/2024", "1206316661", "100,00", "15,00", "115,00"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          clave,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "100,00",
+          "15,00",
+          "115,00",
+        ),
       ].join("\n");
       expect(parseReport(txt)).toEqual([]);
     });
@@ -182,7 +339,19 @@ describe("parseReport", () => {
     test("comma decimal separator is converted to dot", () => {
       const txt = [
         HEADER,
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", CLAVE_A, "15/01/2024", "10/01/2024", "1206316661", "1234,56", "15,99", "1250,55"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          CLAVE_A,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "1234,56",
+          "15,99",
+          "1250,55",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result[0]?.valorSinImpuestos).toBe(1234.56);
@@ -193,7 +362,19 @@ describe("parseReport", () => {
     test("zero values parse correctly", () => {
       const txt = [
         HEADER,
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", CLAVE_A, "15/01/2024", "10/01/2024", "1206316661", "0,00", "0,00", "0,00"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          CLAVE_A,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "0,00",
+          "0,00",
+          "0,00",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result[0]?.valorSinImpuestos).toBe(0);
@@ -204,7 +385,19 @@ describe("parseReport", () => {
     test("already-dot decimals parse correctly", () => {
       const txt = [
         HEADER,
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", CLAVE_A, "15/01/2024", "10/01/2024", "1206316661", "1234.56", "15.99", "1250.55"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          CLAVE_A,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "1234.56",
+          "15.99",
+          "1250.55",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result[0]?.valorSinImpuestos).toBe(1234.56);
@@ -214,7 +407,19 @@ describe("parseReport", () => {
     test("leading-dot decimals (.72) parse correctly", () => {
       const txt = [
         HEADER,
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", CLAVE_A, "15/01/2024", "10/01/2024", "1206316661", "100,00", ".72", "100,72"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          CLAVE_A,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "100,00",
+          ".72",
+          "100,72",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result[0]?.iva).toBe(0.72);
@@ -225,7 +430,19 @@ describe("parseReport", () => {
     test("leading/trailing whitespace is trimmed from text fields", () => {
       const txt = [
         HEADER,
-        row("  1791287541001  ", "  MEGADATOS S.A.  ", "  Factura  ", "  001-012  ", CLAVE_A, "  15/01/2024  ", "  10/01/2024  ", "  1206316661  ", "100,00", "15,00", "115,00"),
+        row(
+          "  1791287541001  ",
+          "  MEGADATOS S.A.  ",
+          "  Factura  ",
+          "  001-012  ",
+          CLAVE_A,
+          "  15/01/2024  ",
+          "  10/01/2024  ",
+          "  1206316661  ",
+          "100,00",
+          "15,00",
+          "115,00",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result[0]?.rucEmisor).toBe("1791287541001");
@@ -242,7 +459,20 @@ describe("parseReport", () => {
     test("empty last column produces empty string", () => {
       const txt = [
         HEADER,
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", CLAVE_A, "15/01/2024", "10/01/2024", "1206316661", "100,00", "15,00", "115,00", ""),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          CLAVE_A,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "100,00",
+          "15,00",
+          "115,00",
+          "",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result[0]?.numeroDocumentoModificado).toBe("");
@@ -251,7 +481,20 @@ describe("parseReport", () => {
     test("non-empty last column is preserved", () => {
       const txt = [
         HEADER,
-        row("1791287541001", "MEGADATOS S.A.", "Factura", "001-012", CLAVE_A, "15/01/2024", "10/01/2024", "1206316661", "100,00", "15,00", "115,00", "001-012-000001234"),
+        row(
+          "1791287541001",
+          "MEGADATOS S.A.",
+          "Factura",
+          "001-012",
+          CLAVE_A,
+          "15/01/2024",
+          "10/01/2024",
+          "1206316661",
+          "100,00",
+          "15,00",
+          "115,00",
+          "001-012-000001234",
+        ),
       ].join("\n");
       const result = parseReport(txt);
       expect(result[0]?.numeroDocumentoModificado).toBe("001-012-000001234");
