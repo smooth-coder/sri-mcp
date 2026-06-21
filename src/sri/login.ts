@@ -27,7 +27,9 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
     } catch {
       pageLoadRetries--;
       if (pageLoadRetries === 0) {
-        throw new LoginError("No se pudo cargar la página de login después de varios intentos");
+        throw new LoginError(
+          "No se pudo cargar la página de login después de varios intentos",
+        );
       }
       await page.waitForTimeout(4000);
     }
@@ -44,7 +46,9 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
       });
 
       // Check for captcha before filling
-      const captcha = await page.$('[id*="captcha"], img[src*="captcha"], .captcha, #captchaImg');
+      const captcha = await page.$(
+        '[id*="captcha"], img[src*="captcha"], .captcha, #captchaImg',
+      );
       if (captcha) throw new CaptchaDetectedError();
 
       // Fill user + password
@@ -54,10 +58,9 @@ export async function login(page: Page, creds: SriCredentials): Promise<void> {
       // Click submit and wait for navigation away from the login form
       await Promise.all([
         page.click("#kc-login"),
-        page.waitForURL(
-          (url) => !url.pathname.includes("/auth/realms/"),
-          { timeout: SRI_ACTION_TIMEOUT_MS },
-        ),
+        page.waitForURL((url) => !url.pathname.includes("/auth/realms/"), {
+          timeout: SRI_ACTION_TIMEOUT_MS,
+        }),
       ]);
 
       // Give the portal a moment to finish cookie/token setup

@@ -43,7 +43,16 @@ export function createServer(creds?: SriCredentials | undefined): McpServer {
       try {
         const records = await listReceivedDocuments(args, creds);
         return {
-          content: [{ type: "text", text: JSON.stringify({ count: records.length, documents: records }, null, 2) }],
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                { count: records.length, documents: records },
+                null,
+                2,
+              ),
+            },
+          ],
         };
       } catch (err) {
         return toToolErrorResult(err);

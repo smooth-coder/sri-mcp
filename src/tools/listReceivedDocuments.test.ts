@@ -38,19 +38,31 @@ describe("isOnRecibidosPage", () => {
 
 describe("getSriYearOptions", () => {
   test("returns the current year plus the previous 4 years", () => {
-    expect(getSriYearOptions(2026)).toEqual(["2026", "2025", "2024", "2023", "2022"]);
+    expect(getSriYearOptions(2026)).toEqual([
+      "2026",
+      "2025",
+      "2024",
+      "2023",
+      "2022",
+    ]);
   });
 
   test("keeps the list in descending order", () => {
-    expect(getSriYearOptions(2030)).toEqual(["2030", "2029", "2028", "2027", "2026"]);
+    expect(getSriYearOptions(2030)).toEqual([
+      "2030",
+      "2029",
+      "2028",
+      "2027",
+      "2026",
+    ]);
   });
 });
 
 describe("getMonthNumber", () => {
   test("maps Spanish capitalized month names to month numbers", () => {
-    expect(
-      SRI_MONTH_OPTIONS.map((month) => getMonthNumber(month)),
-    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(SRI_MONTH_OPTIONS.map((month) => getMonthNumber(month))).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+    ]);
   });
 
   test("returns undefined when month is omitted", () => {
