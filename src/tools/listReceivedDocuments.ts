@@ -1,14 +1,48 @@
 import { z } from "zod";
-import { firefox } from "playwright";
+import { firefox, type Page } from "playwright";
 import { expandPeriod } from "../sri/dateRange.ts";
 import { login } from "../sri/login.ts";
-import { searchByPeriod } from "../sri/search.ts";
+import { searchByPeriod, type SearchOutcome } from "../sri/search.ts";
 import { downloadReport } from "../sri/report.ts";
 import { parseReport } from "../sri/reportParser.ts";
-import type { DocumentRecord, SriCredentials } from "../types.ts";
+import { PortalError } from "../errors.ts";
+import type { DocumentRecord, SearchPeriod, SriCredentials } from "../types.ts";
 
 const SRI_RECIBIDOS_URL =
   "https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/consultas/recibidos/comprobantesRecibidos.jsf";
+const SRI_BROWSER_LANGUAGES = ["es-EC", "es", "en-US"];
+const MAX_SEARCH_ATTEMPTS = 2;
+
+export function isOnRecibidosPage(url: string): boolean {
+  try {
+    return new URL(url).pathname === new URL(SRI_RECIBIDOS_URL).pathname;
+  } catch {
+    return false;
+  }
+}
+
+function isMissingReportLinkError(err: unknown): boolean {
+  return err instanceof PortalError && err.message.includes("frmPrincipal:lnkTxtlistado");
+}
+
+async function searchAndDownloadReport(page: Page, period: SearchPeriod): Promise<string> {
+  for (let attempt = 1; attempt <= MAX_SEARCH_ATTEMPTS; attempt++) {
+    const outcome: SearchOutcome = await searchByPeriod(page, period);
+    if (outcome === "no_results") {
+      throw new PortalError("Search returned no results for the selected period");
+    }
+    try {
+      return await downloadReport(page);
+    } catch (err) {
+      if (!isMissingReportLinkError(err) || attempt === MAX_SEARCH_ATTEMPTS) {
+        throw err;
+      }
+      await page.waitForTimeout(1500);
+    }
+  }
+
+  throw new Error("Unreachable search retry state");
+}
 
 export const listReceivedDocumentsSchema = z.object({
   year: z.number().int().min(2000).max(2100),
@@ -30,38 +64,71 @@ export async function listReceivedDocuments(
   // and leaves far fewer automation fingerprints than Chromium. The SRI
   // recibidos page uses invisible captcha that detects Chromium-controlled
   // automation (CDP runtime, webdriver flag, missing chrome.cdc properties).
-  const browser = await firefox.launch({ headless: false });
+  const browser = await firefox.launch({ headless: false, slowMo: 75 });
   try {
-    const page = await browser.newPage();
+    const context = await browser.newContext({
+      locale: "es-EC",
+      timezoneId: "America/Guayaquil",
+      viewport: null,
+      colorScheme: "light",
+      extraHTTPHeaders: {
+        "Accept-Language": "es-EC,es;q=0.9,en;q=0.8",
+      },
+    });
+
+    // Reduce locale/viewport mismatches versus a real Ecuadorian user session.
+    await context.addInitScript((languages) => {
+      Object.defineProperty(navigator, "language", {
+        configurable: true,
+        get: () => languages[0],
+      });
+      Object.defineProperty(navigator, "languages", {
+        configurable: true,
+        get: () => languages,
+      });
+    }, SRI_BROWSER_LANGUAGES);
+
+    const page = await context.newPage();
 
     await login(page, {
       user: creds.user,
       password: creds.password,
     });
 
-    // Navigate to the recibidos search page. The SRI may redirect to OAuth
-    // if the session cookie isn't fully set yet — retry up to 3 times.
-    // (Mirrors the easy-sri-wxt jobOrchestrator navigation-retry pattern.)
-    let navigated = false;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await page.goto(SRI_RECIBIDOS_URL, { waitUntil: "domcontentloaded" });
-      await page.waitForLoadState("networkidle").catch(() => {});
-      const currentUrl = page.url();
-      if (!currentUrl.includes("/auth/realms/")) {
-        navigated = true;
-        break;
+    if (!isOnRecibidosPage(page.url())) {
+      // If login did not already land on recibidos, navigate there with retry.
+      // The SRI may redirect to OAuth if the session cookie isn't fully set
+      // yet — retry up to 3 times.
+      let navigated = false;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await page.goto(SRI_RECIBIDOS_URL, { waitUntil: "domcontentloaded" });
+        await page.waitForLoadState("networkidle").catch(() => {});
+        if (isOnRecibidosPage(page.url())) {
+          navigated = true;
+          break;
+        }
+        // Got bounced somewhere else — wait and retry.
+        await page.waitForTimeout(1500);
       }
-      // Got bounced back to login — wait and retry
-      await page.waitForTimeout(1500);
-    }
-    if (!navigated) {
-      throw new Error("Failed to navigate to recibidos page after login (stuck on OAuth redirect)");
+      if (!navigated) {
+        throw new Error("Failed to navigate to recibidos page after login");
+      }
     }
 
     const merged: DocumentRecord[] = [];
     for (const period of periods) {
-      await searchByPeriod(page, period);
-      const txt = await downloadReport(page);
+      let txt: string;
+      try {
+        txt = await searchAndDownloadReport(page, period);
+      } catch (err) {
+        if (
+          err instanceof PortalError &&
+          err.message === "Search returned no results for the selected period"
+        ) {
+          continue;
+        }
+        throw err;
+      }
       const records = parseReport(txt);
       merged.push(...records);
     }
