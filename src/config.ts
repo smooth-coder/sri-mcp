@@ -1,5 +1,7 @@
 import type { SriCredentials } from "./types.ts";
 
+const TRUTHY_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
+
 /**
  * Loads SRI portal credentials from the SRI_USER and SRI_PASSWORD environment
  * variables. Returns undefined (never throws) when either variable is unset or
@@ -13,4 +15,17 @@ export function loadSriCredentials(): SriCredentials | undefined {
     return undefined;
   }
   return { user, password };
+}
+
+/**
+ * Loads the optional SRI_HEADLESS environment variable.
+ *
+ * Defaults to false so the browser stays visible unless the operator opts in.
+ */
+export function loadSriHeadless(): boolean {
+  const value = process.env.SRI_HEADLESS?.trim().toLowerCase();
+  if (!value) {
+    return false;
+  }
+  return TRUTHY_ENV_VALUES.has(value);
 }

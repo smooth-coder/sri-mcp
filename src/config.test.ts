@@ -1,5 +1,5 @@
 import { describe, test, expect, afterEach } from "bun:test";
-import { loadSriCredentials } from "./config.ts";
+import { loadSriCredentials, loadSriHeadless } from "./config.ts";
 
 describe("loadSriCredentials", () => {
   const prevUser = process.env.SRI_USER;
@@ -49,5 +49,38 @@ describe("loadSriCredentials", () => {
     process.env.SRI_USER = "1713325067001";
     process.env.SRI_PASSWORD = "";
     expect(loadSriCredentials()).toBeUndefined();
+  });
+});
+
+describe("loadSriHeadless", () => {
+  const prevHeadless = process.env.SRI_HEADLESS;
+
+  afterEach(() => {
+    if (prevHeadless === undefined) delete process.env.SRI_HEADLESS;
+    else process.env.SRI_HEADLESS = prevHeadless;
+  });
+
+  test("defaults to false when SRI_HEADLESS is missing", () => {
+    delete process.env.SRI_HEADLESS;
+    expect(loadSriHeadless()).toBe(false);
+  });
+
+  test("defaults to false when SRI_HEADLESS is empty", () => {
+    process.env.SRI_HEADLESS = "";
+    expect(loadSriHeadless()).toBe(false);
+  });
+
+  test("returns true for truthy values", () => {
+    for (const value of ["1", "true", "TRUE", " yes ", "on"]) {
+      process.env.SRI_HEADLESS = value;
+      expect(loadSriHeadless()).toBe(true);
+    }
+  });
+
+  test("returns false for falsy or unknown values", () => {
+    for (const value of ["0", "false", "no", "off", "maybe"]) {
+      process.env.SRI_HEADLESS = value;
+      expect(loadSriHeadless()).toBe(false);
+    }
   });
 });

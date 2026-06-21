@@ -13,6 +13,7 @@ An MCP (Model Context Protocol) server for retrieving Ecuadorian SRI received do
 | ----------------- | -------- | --------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `SRI_USER`        | yes\*    | `list_received_documents`   | SRI portal user (cédula, RUC, or pasaporte). Required only to use `list_received_documents`.             |
 | `SRI_PASSWORD`    | yes\*    | `list_received_documents`   | SRI portal password. Required only to use `list_received_documents`.                                     |
+| `SRI_HEADLESS`    | no       | `list_received_documents`   | Set to `true`, `1`, `yes`, or `on` to run the Playwright Firefox browser in headless mode. Defaults to visible/headed mode. |
 | `SRI_WS_ENDPOINT` | no       | `get_received_document_xml` | Overrides the SOAP endpoint for `get_received_document_xml` (defaults to the SRI production URL).        |
 
 \* Required only for `list_received_documents`. The server starts without them
@@ -36,7 +37,7 @@ bun run dev
 
 ## Usage in MCP clients
 
-This server speaks MCP over stdio — point your MCP client at it via `bun run src/index.ts` (run from a clone of this repo). Replace `/absolute/path/to/mcp-sri` and the credential placeholders in the examples below with your own values (see [Environment variables](#environment-variables)); `SRI_WS_ENDPOINT` is optional and omitted here.
+This server speaks MCP over stdio — point your MCP client at it via `bun run src/index.ts` (run from a clone of this repo). Replace `/absolute/path/to/mcp-sri` and the credential placeholders in the examples below with your own values (see [Environment variables](#environment-variables)); `SRI_WS_ENDPOINT` is optional and omitted here. If you prefer headless browser automation, also set `SRI_HEADLESS=true`.
 
 ### Claude Desktop
 
@@ -142,7 +143,7 @@ Lists received documents from the SRI portal for a given RUC and date range.
 **What it does**
 
 1. Expands the date range into one or more monthly periods (12 periods when only `year` is given).
-2. Launches a headed Firefox browser via Playwright (Firefox avoids the SRI portal's Chromium-automation captcha detection).
+2. Launches a Firefox browser via Playwright (headed by default; set `SRI_HEADLESS=true` to run it headless).
 3. Logs into the SRI recibidos portal with the configured SRI credentials.
 4. For each period: searches by date range, downloads the "Descargar reporte" TXT, and parses it into document records.
 5. Returns a merged list of `DocumentRecord` objects, each containing a 49-digit `claveAcceso`.
