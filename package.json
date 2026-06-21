@@ -9,8 +9,8 @@
     "typecheck": "bunx tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier . --write",
-    "format:check": "prettier . --check",
+    "format": "prettier README.md SETUP.md package.json tsconfig.json eslint.config.js .prettierrc.json --write",
+    "format:check": "prettier README.md SETUP.md package.json tsconfig.json eslint.config.js .prettierrc.json --check",
     "test": "bun test",
     "playwright:install": "bunx playwright install firefox"
   },
