@@ -60,27 +60,34 @@ describe("loadSriHeadless", () => {
     else process.env.SRI_HEADLESS = prevHeadless;
   });
 
-  test("defaults to false when SRI_HEADLESS is missing", () => {
+  test("defaults to true when SRI_HEADLESS is missing", () => {
     delete process.env.SRI_HEADLESS;
-    expect(loadSriHeadless()).toBe(false);
+    expect(loadSriHeadless()).toBe(true);
   });
 
-  test("defaults to false when SRI_HEADLESS is empty", () => {
+  test("defaults to true when SRI_HEADLESS is empty", () => {
     process.env.SRI_HEADLESS = "";
-    expect(loadSriHeadless()).toBe(false);
+    expect(loadSriHeadless()).toBe(true);
   });
 
-  test("returns true for truthy values", () => {
-    for (const value of ["1", "true", "TRUE", " yes ", "on"]) {
+  test("returns true only for true", () => {
+    for (const value of ["true", "TRUE", " true "]) {
       process.env.SRI_HEADLESS = value;
       expect(loadSriHeadless()).toBe(true);
     }
   });
 
-  test("returns false for falsy or unknown values", () => {
-    for (const value of ["0", "false", "no", "off", "maybe"]) {
+  test("returns false only for false", () => {
+    for (const value of ["false", "FALSE", " false "]) {
       process.env.SRI_HEADLESS = value;
       expect(loadSriHeadless()).toBe(false);
+    }
+  });
+
+  test("treats unknown values as the default true", () => {
+    for (const value of ["1", "0", "yes", "no", "on", "off", "maybe"]) {
+      process.env.SRI_HEADLESS = value;
+      expect(loadSriHeadless()).toBe(true);
     }
   });
 });
