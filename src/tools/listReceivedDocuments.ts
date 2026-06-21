@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { firefox, type Page } from "playwright";
+import { loadSriHeadless } from "../config.ts";
 import { expandPeriod } from "../sri/dateRange.ts";
 import { login } from "../sri/login.ts";
 import { searchByPeriod, type SearchOutcome } from "../sri/search.ts";
@@ -59,17 +60,18 @@ export async function listReceivedDocuments(
   creds: SriCredentials,
 ): Promise<DocumentRecord[]> {
   const periods = expandPeriod(args.year, args.month, args.day);
+  const headless = loadSriHeadless();
 
   // Use Firefox: Playwright's Firefox does not expose navigator.webdriver
   // and leaves far fewer automation fingerprints than Chromium. The SRI
   // recibidos page uses invisible captcha that detects Chromium-controlled
   // automation (CDP runtime, webdriver flag, missing chrome.cdc properties).
-  const browser = await firefox.launch({ headless: false, slowMo: 75 });
+  const browser = await firefox.launch({ headless, slowMo: headless ? 0 : 75 });
   try {
     const context = await browser.newContext({
       locale: "es-EC",
       timezoneId: "America/Guayaquil",
-      viewport: null,
+      viewport: headless ? { width: 1366, height: 768 } : null,
       colorScheme: "light",
       extraHTTPHeaders: {
         "Accept-Language": "es-EC,es;q=0.9,en;q=0.8",
