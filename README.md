@@ -1,5 +1,10 @@
 # mcp-sri
 
+[![Release](https://img.shields.io/badge/RELEASE-v0.1.0-f0642f?style=for-the-badge&labelColor=555555)](https://github.com/smooth-coder/sri-mcp/releases)
+[![Commit Activity](https://img.shields.io/badge/COMMIT%20ACTIVITY-active-0b87c9?style=for-the-badge&labelColor=555555)](https://github.com/smooth-coder/sri-mcp/commits/main)
+[![License](https://img.shields.io/badge/LICENSE-MIT-5aa800?style=for-the-badge&labelColor=555555)](LICENSE)
+[![Maintainer](https://img.shields.io/badge/MAINTAINER-smooth--coder-0b87c9?style=for-the-badge&labelColor=555555)](https://github.com/smooth-coder)
+
 An MCP (Model Context Protocol) server for retrieving Ecuadorian SRI received documents and authorized document XML.
 
 ## Prerequisites
@@ -207,3 +212,17 @@ Override with the `SRI_WS_ENDPOINT` environment variable.
   and cleans up after itself.
 - **Credentials are never logged.** Error messages never include the RUC,
   username, or password.
+
+## Disclaimer
+
+This project is an independent, unofficial tool and is **not affiliated with, endorsed by, or associated with the Servicio de Rentas Internas (SRI) of Ecuador** in any way.
+
+This tool interacts with publicly accessible SRI systems solely to retrieve documents that belong to the authenticated user. It is intended for personal, lawful, and responsible use only.
+
+**The authors accept no liability for:**
+
+- Any misuse of this tool or its outputs.
+- Any disruption, degradation, or unintended impact on SRI systems.
+- Any consequences arising from use that violates SRI's terms of service or applicable Ecuadorian law.
+
+Users are solely responsible for ensuring their use of this tool complies with all applicable laws and regulations. This tool is designed to make a minimal number of requests consistent with its intended use — it does not perform bulk scraping, stress testing, or any action intended to degrade SRI infrastructure.
