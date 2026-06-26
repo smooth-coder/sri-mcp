@@ -1,6 +1,6 @@
 # mcp-sri
 
-[![Release](https://img.shields.io/badge/RELEASE-v0.1.0-f0642f?style=for-the-badge&labelColor=555555)](https://github.com/smooth-coder/sri-mcp/releases)
+[![Release](https://img.shields.io/github/v/release/smooth-coder/sri-mcp?style=for-the-badge&color=f0642f&labelColor=555555&label=RELEASE)](https://github.com/smooth-coder/sri-mcp/releases)
 [![Commit Activity](https://img.shields.io/badge/COMMIT%20ACTIVITY-active-0b87c9?style=for-the-badge&labelColor=555555)](https://github.com/smooth-coder/sri-mcp/commits/main)
 [![License](https://img.shields.io/badge/LICENSE-MIT-5aa800?style=for-the-badge&labelColor=555555)](LICENSE)
 [![Maintainer](https://img.shields.io/badge/MAINTAINER-smooth--coder-0b87c9?style=for-the-badge&labelColor=555555)](https://github.com/smooth-coder)
