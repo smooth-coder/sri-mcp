@@ -47,7 +47,7 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
-      - uses: google/osv-scanner-action@v2
+      - uses: google/osv-scanner-action@v1
         with:
           scan-args: |-
             --recursive
