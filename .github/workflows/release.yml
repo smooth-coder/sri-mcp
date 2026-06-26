@@ -33,6 +33,15 @@ jobs:
       - name: Test
         run: bun run test
 
+      - name: Build binaries
+        run: |
+          mkdir -p dist
+          bun build --compile src/index.ts --outfile dist/mcp-sri-linux-x64 --target=bun-linux-x64
+          bun build --compile src/index.ts --outfile dist/mcp-sri-linux-arm64 --target=bun-linux-arm64
+          bun build --compile src/index.ts --outfile dist/mcp-sri-darwin-x64 --target=bun-darwin-x64
+          bun build --compile src/index.ts --outfile dist/mcp-sri-darwin-arm64 --target=bun-darwin-arm64
+          bun build --compile src/index.ts --outfile dist/mcp-sri-windows-x64.exe --target=bun-windows-x64
+
       - name: Create and push tag
         run: |
           git config user.name "github-actions[bot]"
@@ -48,4 +57,9 @@ jobs:
             --title "${{ inputs.tag }}" \
             --generate-notes \
             --latest \
-            --target "${{ github.ref_name }}"
+            --target "${{ github.ref_name }}" \
+            dist/mcp-sri-linux-x64 \
+            dist/mcp-sri-linux-arm64 \
+            dist/mcp-sri-darwin-x64 \
+            dist/mcp-sri-darwin-arm64 \
+            dist/mcp-sri-windows-x64.exe

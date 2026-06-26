@@ -70,18 +70,81 @@ Retrieves the authorized XML for a single received document.
 
 ## Setup
 
-This server speaks MCP over stdio — point your client at it via `bun run src/index.ts` (run from a clone of this repo). Replace `/absolute/path/to/mcp-sri` with your actual path.
+Two ways to run the server:
+
+|                   | Binary           | Bun                         |
+| ----------------- | ---------------- | --------------------------- |
+| Runtime required  | None             | [Bun](https://bun.sh) ≥ 1.3 |
+| Best for          | Using the server | Contributing / development  |
+| Firefox required¹ | Yes              | Yes                         |
+
+¹ Firefox is only needed for `list_received_documents`. `get_received_document_xml` works without it.
+
+### Option A — Download binary
+
+Download the binary for your platform from the [latest release](https://github.com/smooth-coder/sri-mcp/releases/latest):
+
+| Platform            | File                      |
+| ------------------- | ------------------------- |
+| macOS Apple Silicon | `mcp-sri-darwin-arm64`    |
+| macOS Intel         | `mcp-sri-darwin-x64`      |
+| Linux x64           | `mcp-sri-linux-x64`       |
+| Linux arm64         | `mcp-sri-linux-arm64`     |
+| Windows x64         | `mcp-sri-windows-x64.exe` |
+
+```bash
+# macOS / Linux: make executable
+chmod +x mcp-sri-darwin-arm64
+
+# Install Playwright Firefox — required for list_received_documents (one-time)
+npx playwright install firefox
+```
+
+> **macOS Gatekeeper**: the binary is unsigned. On first run macOS may block it. Go to System Settings → Privacy & Security → allow it, or run:
+>
+> ```bash
+> xattr -d com.apple.quarantine ./mcp-sri-darwin-arm64
+> ```
+
+In the per-client configs below, replace `<binary>` with the absolute path to the downloaded file.
+
+### Option B — Run from source with Bun
+
+```bash
+git clone https://github.com/smooth-coder/sri-mcp.git
+cd mcp-sri
+bun install
+bunx playwright install firefox
+```
+
+---
 
 ### Claude Desktop
 
-Config file location:
+Config file:
 
 | OS      | Path                                                              |
 | ------- | ----------------------------------------------------------------- |
 | macOS   | `~/Library/Application Support/Claude/claude_desktop_config.json` |
 | Windows | `%APPDATA%\Claude\claude_desktop_config.json`                     |
 
-Merge this into the `mcpServers` object:
+**Binary** — merge into the `mcpServers` object:
+
+```json
+{
+  "mcpServers": {
+    "mcp-sri": {
+      "command": "/absolute/path/to/mcp-sri-darwin-arm64",
+      "env": {
+        "SRI_USER": "your-cedula-or-ruc",
+        "SRI_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+**Bun** — merge into the `mcpServers` object:
 
 ```json
 {
@@ -101,7 +164,32 @@ Merge this into the `mcpServers` object:
 
 ### Claude Code
 
-Add the server via the CLI (run once):
+**Binary** — add via CLI (run once):
+
+```bash
+claude mcp add mcp-sri \
+  --command /absolute/path/to/mcp-sri-darwin-arm64 \
+  --env SRI_USER=your-cedula-or-ruc \
+  --env SRI_PASSWORD=your-password
+```
+
+Or add manually to `~/.claude/settings.json` (global) or `.claude/settings.json` (project-scoped):
+
+```json
+{
+  "mcpServers": {
+    "mcp-sri": {
+      "command": "/absolute/path/to/mcp-sri-darwin-arm64",
+      "env": {
+        "SRI_USER": "your-cedula-or-ruc",
+        "SRI_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+**Bun** — add via CLI (run once):
 
 ```bash
 claude mcp add mcp-sri \
@@ -111,7 +199,7 @@ claude mcp add mcp-sri \
   --env SRI_PASSWORD=your-password
 ```
 
-Or add it manually to `~/.claude/settings.json` (global) or `.claude/settings.json` (project-scoped):
+Or add manually to `~/.claude/settings.json`:
 
 ```json
 {
@@ -131,7 +219,26 @@ Or add it manually to `~/.claude/settings.json` (global) or `.claude/settings.js
 
 ### Cursor
 
-Config file: `.cursor/mcp.json` (project-scoped) or `~/.cursor/mcp.json` (global). Cursor's stdio config has no `cwd` field, so the repo path goes in `args`:
+Config file: `.cursor/mcp.json` (project-scoped) or `~/.cursor/mcp.json` (global).
+
+**Binary:**
+
+```json
+{
+  "mcpServers": {
+    "mcp-sri": {
+      "type": "stdio",
+      "command": "/absolute/path/to/mcp-sri-darwin-arm64",
+      "env": {
+        "SRI_USER": "your-cedula-or-ruc",
+        "SRI_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+**Bun** — Cursor's stdio config has no `cwd` field, so the repo path goes in `args`:
 
 ```json
 {
@@ -153,7 +260,23 @@ If `.cursor/mcp.json` lives inside the repo, `${workspaceFolder}` replaces the h
 
 ### OpenClaw
 
-In your OpenClaw MCP server configuration, add:
+**Binary:**
+
+```json
+{
+  "mcpServers": {
+    "mcp-sri": {
+      "command": "/absolute/path/to/mcp-sri-darwin-arm64",
+      "env": {
+        "SRI_USER": "your-cedula-or-ruc",
+        "SRI_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+**Bun:**
 
 ```json
 {
@@ -176,6 +299,10 @@ In your OpenClaw MCP server configuration, add:
 Restart the client and confirm both tools are listed: `list_received_documents` and `get_received_document_xml`. To test without a full client, run the MCP inspector:
 
 ```bash
+# Binary:
+npx @modelcontextprotocol/inspector /absolute/path/to/mcp-sri-darwin-arm64
+
+# Bun:
 npx @modelcontextprotocol/inspector bun run src/index.ts
 ```
 
@@ -201,6 +328,10 @@ This server uses **stdio** transport exclusively. The MCP client spawns the proc
 To start the server manually (for inspection or debugging):
 
 ```bash
+# Binary:
+./mcp-sri-darwin-arm64
+
+# Bun:
 bun run dev
 ```
 
@@ -246,7 +377,7 @@ bun run test
 
 ## Manual verification checklist
 
-1. **Start the server and connect.** Run `bun run dev` and connect with [`@modelcontextprotocol/inspector`](https://github.com/modelcontextprotocol/inspector) (or any MCP client).
+1. **Start the server and connect.** Run `bun run dev` (or execute the binary directly) and connect with [`@modelcontextprotocol/inspector`](https://github.com/modelcontextprotocol/inspector) (or any MCP client).
 2. **List documents.** Ensure `SRI_USER` and `SRI_PASSWORD` are set in your environment, then call `list_received_documents` with a year. Confirm the response contains rows with 49-digit `claveAcceso` values.
 3. **Get document XML.** Take a `claveAcceso` from step 2 and call `get_received_document_xml`. Confirm the response is valid `AUTORIZADO` XML.
 4. **Error cases.** Test the captcha scenario (expect a `CAPTCHA_DETECTED` error) and call `get_received_document_xml` with an invalid clave (expect a web service error).
