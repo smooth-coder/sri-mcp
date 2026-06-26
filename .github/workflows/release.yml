@@ -36,11 +36,13 @@ jobs:
       - name: Build binaries
         run: |
           mkdir -p dist
-          bun build --compile src/index.ts --outfile dist/mcp-sri-linux-x64 --target=bun-linux-x64
-          bun build --compile src/index.ts --outfile dist/mcp-sri-linux-arm64 --target=bun-linux-arm64
-          bun build --compile src/index.ts --outfile dist/mcp-sri-darwin-x64 --target=bun-darwin-x64
-          bun build --compile src/index.ts --outfile dist/mcp-sri-darwin-arm64 --target=bun-darwin-arm64
-          bun build --compile src/index.ts --outfile dist/mcp-sri-windows-x64.exe --target=bun-windows-x64
+          # chromium-bidi is an optional Playwright dep for Chromium BiDi protocol.
+          # We only use Firefox, so mark it external to skip it during bundling.
+          bun build --compile --external chromium-bidi src/index.ts --outfile dist/mcp-sri-linux-x64 --target=bun-linux-x64
+          bun build --compile --external chromium-bidi src/index.ts --outfile dist/mcp-sri-linux-arm64 --target=bun-linux-arm64
+          bun build --compile --external chromium-bidi src/index.ts --outfile dist/mcp-sri-darwin-x64 --target=bun-darwin-x64
+          bun build --compile --external chromium-bidi src/index.ts --outfile dist/mcp-sri-darwin-arm64 --target=bun-darwin-arm64
+          bun build --compile --external chromium-bidi src/index.ts --outfile dist/mcp-sri-windows-x64.exe --target=bun-windows-x64
 
       - name: Create and push tag
         run: |
