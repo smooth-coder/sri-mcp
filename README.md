@@ -7,53 +7,111 @@
 
 An MCP (Model Context Protocol) server for retrieving Ecuadorian SRI received documents and authorized document XML.
 
-## Prerequisites
+## Features
 
-- [Bun](https://bun.sh) 1.3+
-- Playwright Firefox browser (installed via the command below)
+- List received documents from the SRI portal with flexible date filtering (year, month, day)
+- Download authorized document XML via the SRI SOAP web service using a `claveAcceso`
+- Headless browser automation via Playwright Firefox (visible mode optional)
+- CAPTCHA detection — returns a typed error without attempting to solve it
+- Stateless — no document, report, or credential persistence across calls
+- Stdio transport — compatible with any MCP client
 
-## Environment variables
+## Tools
 
-| Variable          | Required | Used by                     | Description                                                                                                                                                       |
-| ----------------- | -------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SRI_USER`        | yes\*    | `list_received_documents`   | SRI portal user (cédula, RUC, or pasaporte). Required only to use `list_received_documents`.                                                                      |
-| `SRI_PASSWORD`    | yes\*    | `list_received_documents`   | SRI portal password. Required only to use `list_received_documents`.                                                                                              |
-| `SRI_HEADLESS`    | no       | `list_received_documents`   | Set to `false` if you want to see the Playwright Firefox browser. Defaults to `true` (headless). Only `true` / `false` are supported; any other value is invalid. |
-| `SRI_WS_ENDPOINT` | no       | `get_received_document_xml` | Overrides the SOAP endpoint for `get_received_document_xml` (defaults to the SRI production URL).                                                                 |
+| Tool | Requires credentials | Description |
+|------|----------------------|-------------|
+| `list_received_documents` | Yes (`SRI_USER` + `SRI_PASSWORD`) | Lists received documents for a given year, with optional month and day filters |
+| `get_received_document_xml` | No | Retrieves the authorized XML for a single document using its 49-digit `claveAcceso` |
 
-\* Required only for `list_received_documents`. The server starts without them
-and `get_received_document_xml` works regardless. If `list_received_documents`
-is called without both set, it returns an error result instead of attempting a login.
+## Tool details
 
-## Install
+### `list_received_documents`
 
-```bash
-bun install
-bunx playwright install firefox
-```
+Lists received documents from the SRI portal for a given RUC and date range.
 
-## Run
+**Inputs**
 
-Starts the MCP server over stdio:
+| Field   | Type   | Required | Notes |
+| ------- | ------ | -------- | ----- |
+| `year`  | string | yes      | One of the 5 years exposed by the SRI portal, newest first (dynamic at server start). Example today: `"2026"`, `"2025"`, `"2024"`, `"2023"`, `"2022"`. |
+| `month` | string | no       | Spanish month name with capitalized first letter: `"Enero"` .. `"Diciembre"`. Omit to query all 12 months. |
+| `day`   | number | no       | Integer, 1-31. With `month`, scopes within that month; without `month`, scopes that day-of-month across all 12 months (e.g. `{ year: "2026", day: 15 }` queries the 15th of every month in 2026). |
 
-```bash
-bun run dev
-```
+**What it does**
 
-## Usage in MCP clients
+1. Expands the date range into one or more monthly periods (12 periods when only `year` is given).
+2. Launches a Firefox browser via Playwright (headless by default; set `SRI_HEADLESS=false` if you want to see it).
+3. Logs into the SRI recibidos portal with the configured SRI credentials.
+4. For each period: searches by date range, downloads the "Descargar reporte" TXT, and parses it into document records.
+5. Returns a merged list of `DocumentRecord` objects, each containing a 49-digit `claveAcceso`.
 
-This server speaks MCP over stdio — point your MCP client at it via `bun run src/index.ts` (run from a clone of this repo). Replace `/absolute/path/to/mcp-sri` and the credential placeholders in the examples below with your own values (see [Environment variables](#environment-variables)); `SRI_WS_ENDPOINT` is optional and omitted here. The browser runs headless by default; set `SRI_HEADLESS=false` if you want to see it.
+**CAPTCHA_DETECTED behavior:** If the SRI portal presents a captcha during login or search, the tool returns an error result with the captcha message (the tool never attempts to solve captchas).
+
+**No persistence:** The browser is always closed in a `finally` block. No documents, reports, or credentials are stored anywhere.
+
+### `get_received_document_xml`
+
+Retrieves the authorized XML for a single received document.
+
+**Input**
+
+| Field         | Type   | Required | Notes |
+| ------------- | ------ | -------- | ----- |
+| `claveAcceso` | string | yes      | 49-digit document access key |
+
+**What it does**
+
+1. Calls the SRI `AutorizacionComprobantesOffline` SOAP web service.
+2. Returns the `AUTORIZADO` comprobante XML plus a filename (`{claveAcceso}.xml`).
+
+**Endpoint:** Defaults to the SRI production URL `https://cel.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline`. Override with the `SRI_WS_ENDPOINT` environment variable.
+
+**Errors:** A `WEBSERVICE_ERROR` result includes the SRI `estado` and `mensajes`. An invalid (non-49-digit) `claveAcceso` is rejected by input validation before the service is called.
+
+## Setup
+
+This server speaks MCP over stdio — point your client at it via `bun run src/index.ts` (run from a clone of this repo). Replace `/absolute/path/to/mcp-sri` with your actual path.
 
 ### Claude Desktop
 
 Config file location:
 
-| OS      | Path                                                              |
-| ------- | ----------------------------------------------------------------- |
+| OS      | Path |
+| ------- | ---- |
 | macOS   | `~/Library/Application Support/Claude/claude_desktop_config.json` |
-| Windows | `%APPDATA%\Claude\claude_desktop_config.json`                     |
+| Windows | `%APPDATA%\Claude\claude_desktop_config.json` |
 
-Merge this into the `mcpServers` object in that file:
+Merge this into the `mcpServers` object:
+
+```json
+{
+  "mcpServers": {
+    "mcp-sri": {
+      "command": "bun",
+      "args": ["run", "src/index.ts"],
+      "cwd": "/absolute/path/to/mcp-sri",
+      "env": {
+        "SRI_USER": "your-cedula-or-ruc",
+        "SRI_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+### Claude Code
+
+Add the server via the CLI (run once):
+
+```bash
+claude mcp add mcp-sri \
+  --command bun \
+  --args "run /absolute/path/to/mcp-sri/src/index.ts" \
+  --env SRI_USER=your-cedula-or-ruc \
+  --env SRI_PASSWORD=your-password
+```
+
+Or add it manually to `~/.claude/settings.json` (global) or `.claude/settings.json` (project-scoped):
 
 ```json
 {
@@ -93,18 +151,22 @@ Config file: `.cursor/mcp.json` (project-scoped) or `~/.cursor/mcp.json` (global
 
 If `.cursor/mcp.json` lives inside the repo, `${workspaceFolder}` replaces the hardcoded path: `"args": ["run", "${workspaceFolder}/src/index.ts"]`.
 
-### Generic stdio client
+### OpenClaw
 
-Any MCP client with stdio support uses the same shape (`command`, `args`, `env`, optional `cwd`):
+In your OpenClaw MCP server configuration, add:
 
 ```json
 {
-  "command": "bun",
-  "args": ["run", "src/index.ts"],
-  "cwd": "/absolute/path/to/mcp-sri",
-  "env": {
-    "SRI_USER": "your-cedula-or-ruc",
-    "SRI_PASSWORD": "your-password"
+  "mcpServers": {
+    "mcp-sri": {
+      "command": "bun",
+      "args": ["run", "src/index.ts"],
+      "cwd": "/absolute/path/to/mcp-sri",
+      "env": {
+        "SRI_USER": "your-cedula-or-ruc",
+        "SRI_PASSWORD": "your-password"
+      }
+    }
   }
 }
 ```
@@ -117,21 +179,58 @@ Restart the client and confirm both tools are listed: `list_received_documents` 
 npx @modelcontextprotocol/inspector bun run src/index.ts
 ```
 
+## Configuration
+
+### Environment variables
+
+| Variable          | Required | Used by                     | Description |
+| ----------------- | -------- | --------------------------- | ----------- |
+| `SRI_USER`        | yes\*    | `list_received_documents`   | SRI portal user (cédula, RUC, or pasaporte). Required only to use `list_received_documents`. |
+| `SRI_PASSWORD`    | yes\*    | `list_received_documents`   | SRI portal password. Required only to use `list_received_documents`. |
+| `SRI_HEADLESS`    | no       | `list_received_documents`   | Set to `false` if you want to see the Playwright Firefox browser. Defaults to `true` (headless). Only `true` / `false` are supported; any other value is invalid. |
+| `SRI_WS_ENDPOINT` | no       | `get_received_document_xml` | Overrides the SOAP endpoint for `get_received_document_xml` (defaults to the SRI production URL). |
+
+\* Required only for `list_received_documents`. The server starts without them and `get_received_document_xml` works regardless. If `list_received_documents` is called without both set, it returns an error result instead of attempting a login.
+
 > Keep credentials in the client config or your environment — never paste them into a chat. The server never logs them.
 
-## Typecheck
+## Transport
+
+This server uses **stdio** transport exclusively. The MCP client spawns the process and communicates over stdin/stdout. There is no HTTP server, no port to bind, and no persistent process to manage — the client owns the lifecycle.
+
+To start the server manually (for inspection or debugging):
+
+```bash
+bun run dev
+```
+
+## Development
+
+### Prerequisites
+
+- [Bun](https://bun.sh) 1.3+
+- Playwright Firefox browser (installed via the command below)
+
+### Install
+
+```bash
+bun install
+bunx playwright install firefox
+```
+
+### Typecheck
 
 ```bash
 bun run typecheck
 ```
 
-## Lint
+### Lint
 
 ```bash
 bun run lint
 ```
 
-## Format
+### Format
 
 ```bash
 bun run format:check
@@ -139,79 +238,23 @@ bun run format:check
 bun run format
 ```
 
-## Test
+### Test
 
 ```bash
 bun run test
 ```
 
-## Tools
-
-### `list_received_documents`
-
-Lists received documents from the SRI portal for a given RUC and date range.
-
-**Inputs**
-
-| Field   | Type   | Required | Notes                                                                                                                                                                                            |
-| ------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `year`  | string | yes      | One of the 5 years exposed by the SRI portal, newest first (dynamic at server start). Example today: `"2026"`, `"2025"`, `"2024"`, `"2023"`, `"2022"`.                                           |
-| `month` | string | no       | Spanish month name with capitalized first letter: `"Enero"` .. `"Diciembre"`. Omit to query all 12 months.                                                                                       |
-| `day`   | number | no       | Integer, 1-31. With `month`, scopes within that month; without `month`, scopes that day-of-month across all 12 months (e.g. `{ year: "2026", day: 15 }` queries the 15th of every month in 2026) |
-
-**What it does**
-
-1. Expands the date range into one or more monthly periods (12 periods when only `year` is given).
-2. Launches a Firefox browser via Playwright (headless by default; set `SRI_HEADLESS=false` if you want to see it).
-3. Logs into the SRI recibidos portal with the configured SRI credentials.
-4. For each period: searches by date range, downloads the "Descargar reporte" TXT, and parses it into document records.
-5. Returns a merged list of `DocumentRecord` objects, each containing a 49-digit `claveAcceso`.
-
-**CAPTCHA_DETECTED behavior:** If the SRI portal presents a captcha during login or search, the tool returns an error result with the captcha message (the tool never attempts to solve captchas).
-
-**No persistence:** The browser is always closed in a `finally` block. No documents, reports, or credentials are stored anywhere.
-
-### `get_received_document_xml`
-
-Retrieves the authorized XML for a single received document.
-
-**Input**
-
-| Field         | Type   | Required | Notes                        |
-| ------------- | ------ | -------- | ---------------------------- |
-| `claveAcceso` | string | yes      | 49-digit document access key |
-
-**What it does**
-
-1. Calls the SRI `AutorizacionComprobantesOffline` SOAP web service.
-2. Returns the `AUTORIZADO` comprobante XML plus a filename (`{claveAcceso}.xml`).
-
-**Endpoint:** Defaults to the SRI production URL
-`https://cel.sri.gob.ec/comprobantes-electronicos-ws/AutorizacionComprobantesOffline`.
-Override with the `SRI_WS_ENDPOINT` environment variable.
-
-**Errors:** A `WEBSERVICE_ERROR` result includes the SRI `estado` and `mensajes`. An invalid (non-49-digit) `claveAcceso` is rejected by input validation before the service is called.
-
 ## Manual verification checklist
 
-1. **Start the server and connect.** Run `bun run dev` and connect with
-   [`@modelcontextprotocol/inspector`](https://github.com/modelcontextprotocol/inspector)
-   (or any MCP client).
-2. **List documents.** Ensure `SRI_USER` and `SRI_PASSWORD` are set in your
-   environment, then call `list_received_documents` with a year. Confirm the
-   response contains rows with 49-digit `claveAcceso` values.
-3. **Get document XML.** Take a `claveAcceso` from step 2 and call
-   `get_received_document_xml`. Confirm the response is valid `AUTORIZADO` XML.
-4. **Error cases.** Test the captcha scenario (expect a `CAPTCHA_DETECTED`
-   error) and call `get_received_document_xml` with an invalid clave (expect a
-   web service error).
+1. **Start the server and connect.** Run `bun run dev` and connect with [`@modelcontextprotocol/inspector`](https://github.com/modelcontextprotocol/inspector) (or any MCP client).
+2. **List documents.** Ensure `SRI_USER` and `SRI_PASSWORD` are set in your environment, then call `list_received_documents` with a year. Confirm the response contains rows with 49-digit `claveAcceso` values.
+3. **Get document XML.** Take a `claveAcceso` from step 2 and call `get_received_document_xml`. Confirm the response is valid `AUTORIZADO` XML.
+4. **Error cases.** Test the captcha scenario (expect a `CAPTCHA_DETECTED` error) and call `get_received_document_xml` with an invalid clave (expect a web service error).
 
 ## Notes
 
-- **Stateless:** No document or credential persistence. Every call starts fresh
-  and cleans up after itself.
-- **Credentials are never logged.** Error messages never include the RUC,
-  username, or password.
+- **Stateless:** No document or credential persistence. Every call starts fresh and cleans up after itself.
+- **Credentials are never logged.** Error messages never include the RUC, username, or password.
 
 ## Disclaimer
 
