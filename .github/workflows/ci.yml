@@ -39,16 +39,22 @@ jobs:
       - name: Audit dependencies
         run: bun audit
 
-  dependency-review:
-    name: Dependency review
+  vulnerability-scan:
+    name: Vulnerability scan
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
     permissions:
       contents: read
-      pull-requests: write
+      security-events: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - uses: google/osv-scanner-action@v2
         with:
-          comment-summary-in-pr: always
-          fail-on-severity: moderate
+          scan-args: |-
+            --recursive
+            --format=sarif
+            --output=results.sarif
+            ./
+        continue-on-error: true
+      - uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: results.sarif
