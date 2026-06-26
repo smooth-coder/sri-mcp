@@ -38,4 +38,3 @@ jobs:
 
       - name: Audit dependencies
         run: bun audit
-
