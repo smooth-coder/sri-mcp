@@ -114,7 +114,7 @@ In the per-client configs below, replace `<binary>` with the absolute path to th
 git clone https://github.com/smooth-coder/sri-mcp.git
 cd mcp-sri
 bun install
-bunx playwright install firefox
+bun run playwright:install
 ```
 
 ---
